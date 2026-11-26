@@ -12,3 +12,18 @@ geo_cache/municipios_sp_nomes.json
 geo_cache/codigo_para_ra.json
 *.log
 Escopo de Construção para Mapa da Economia Circular – Estado de SP.pdf
+
+# brutos das fontes oficiais de resíduos: grandes e redistribuíveis a partir da
+# origem. Os CSVs derivados (cetesb_rsu_iqr, sinisa_residuos, catadores_sp,
+# validacao_fontes) ESSES sim são versionados — são pequenos e é o que o app lê.
+dados_fontes/
+saida_partes_*/
+
+# Intermediários da ampliação (21/11/2026), reprodutíveis e redundantes:
+#  - extracao_bruta_*: saída crua da extração, ANTES do filtro de CNAE e da
+#    exclusão do 9511-8/00. O que vale é empresas_sp_ampliacao_<data>.csv.
+#  - *_ampliacao_geo.csv: a base + coordenadas, refeita em segundos a partir da
+#    base e do geo_cache. O enriquecido contém tudo que ela tem, e mais.
+# Juntos são 33 MB que não acrescentam nada ao que já está versionado.
+extracao_bruta_*.csv
+empresas_sp_ampliacao_geo.csv

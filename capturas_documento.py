@@ -9,11 +9,15 @@ baixa navegador nenhum. Requer o app servido localmente:
 Cada captura é um estado do app reproduzido por código — se o app mudar, basta
 rodar de novo para o documento acompanhar.
 """
+import os
 import sys
 
 from playwright.sync_api import sync_playwright
 
-URL = 'http://127.0.0.1:8765/index.html'
+# A porta pode vir por argumento ou pela variável PORTA_APP, para aproveitar um
+# servidor que já esteja rodando em vez de exigir um na 8765.
+PORTA = sys.argv[1] if len(sys.argv) > 1 else os.environ.get('PORTA_APP', '8765')
+URL = f'http://127.0.0.1:{PORTA}/index.html'
 SAIDA = 'docs/capturas'
 VIEWPORT = {'width': 1400, 'height': 860}
 
@@ -31,12 +35,45 @@ CENARIOS = [
     ('06_contexto', 'Contexto — IDHM por município',
      "document.querySelector('[data-tema=\"contexto\"]').click();"
      "document.querySelector('[data-ctxvar=\"idhm\"]').click();"),
+    # as três fontes liberadas depois do defeso eleitoral
+    ('07_rsu', 'Contexto — massa de RSU por município (CETESB)',
+     "document.querySelector('[data-tema=\"contexto\"]').click();"
+     "document.querySelector('[data-ctxvar=\"rsu\"]').click();"),
+    ('08_seletiva', 'Contexto — cobertura de coleta seletiva (SINISA)',
+     "document.querySelector('[data-tema=\"contexto\"]').click();"
+     "document.querySelector('[data-ctxvar=\"seletiva\"]').click();"),
+    ('09_cooperativas', 'Contexto — organizações de catadores (SINIR)',
+     "document.querySelector('[data-tema=\"contexto\"]').click();"
+     "document.querySelector('[data-ctxvar=\"cooperativas\"]').click();"),
+    # ampliação de 21/11/2026
+    ('10_reuso', 'Reuso e reparo — oficinas e comércio de usados',
+     "document.querySelector('[data-tema=\"reuso\"]').click();"),
+    ('11_industria', 'Contexto — polos industriais (CEMPRE/IBGE)',
+     "document.querySelector('[data-tema=\"contexto\"]').click();"
+     "document.querySelector('[data-ctxvar=\"industria\"]').click();"),
+    ('12_tipo', 'Tratamento — colorido por tipo de organização',
+     "document.querySelector('[data-tema=\"tratamento\"]').click();"
+     "const s=document.querySelector('#cor-trat'); s.value='tipo';"
+     "s.dispatchEvent(new Event('change'));"),
 ]
 
 
 def espera_mapa(pg, ms=3500):
-    """Espera a animação de enquadramento terminar e os tiles carregarem."""
+    """Espera a animação de enquadramento terminar e os tiles carregarem.
+
+    O tema Reuso busca seus pontos por fetch na primeira abertura, então a espera
+    padrão não basta: a captura sairia com o mapa vazio. Por isso a função também
+    espera a flag `reusoCarregado` quando o tema é esse.
+    """
     pg.wait_for_timeout(ms)
+    if pg.evaluate('typeof tema !== "undefined" && tema === "reuso"'):
+        for _ in range(60):
+            if pg.evaluate('reusoCarregado'):
+                break
+            pg.wait_for_timeout(500)
+        else:
+            sys.exit('ERRO: o tema Reuso não terminou de baixar pontos_ampliacao.geojson')
+        pg.wait_for_timeout(1500)
     for _ in range(20):
         if pg.evaluate('!map.isMoving() && map.areTilesLoaded()'):
             break

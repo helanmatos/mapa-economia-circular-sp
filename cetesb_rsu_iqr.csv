@@ -1,0 +1,646 @@
+municipio,municipio_norm,regiao_administrativa,ugrhi,rsu_t_dia,iqr_2024,iqr_2025,dispoe_em,dispoe_fora_do_municipio,linhas_inventario
+Adamantina,ADAMANTINA,10ª Presidente Prudente,21,27.59,8.70,9.60,Adamantina - A.P.,,1
+Adolfo,ADOLFO,8ª São José do Rio Preto,16,2.90,9.80,9.80,Catanduva - A.P.,sim,1
+Aguaí,AGUAI,5ª Campinas,9,24.52,9.80,9.80,Aguaí - A.P.,,1
+Águas da Prata,AGUAS DA PRATA,5ª Campinas,9,4.58,8.80,9.80,Tapiratiba - A.P.,sim,1
+Águas de Lindóia,AGUAS DE LINDOIA,5ª Campinas,9,11.14,9.20,9.40,Paulínia - A.P.,sim,1
+Águas de Santa Bárbara,AGUAS DE SANTA BARBARA,4ª Sorocaba,17,4.59,9.60,8.90,Piratininga - A.P.,sim,1
+Águas de São Pedro,AGUAS DE SAO PEDRO,5ª Campinas,5,2.05,9.00,8.00,Rio das Pedras - A.P.,sim,1
+Agudos,AGUDOS,7ª Bauru,13,29.84,7.50,7.20,,,1
+Alambari,ALAMBARI,4ª Sorocaba,10,3.31,9.80,9.10,Cesário Lange - A.P.,sim,1
+Alfredo Marcondes,ALFREDO MARCONDES,10ª Presidente Prudente,21,2.70,8.70,7.70,,,1
+Altair,ALTAIR,13ª Barretos,12,2.08,10.00,10.00,Onda Verde - A.P.,sim,1
+Altinópolis,ALTINOPOLIS,6ª Ribeirão Preto,4,10.90,8.00,9.40,Sales Oliveira - A.P.,sim,1
+Alto Alegre,ALTO ALEGRE,9ª Araçatuba,19,2.19,9.50,8.20,,,1
+Alumínio,ALUMINIO,4ª Sorocaba,10,11.87,9.20,9.60,Araçariguama - A.P.,sim,1
+Álvares Florence,ALVARES FLORENCE,8ª São José do Rio Preto,15,1.87,10.00,10.00,Meridiano - A.P.,sim,1
+Álvares Machado,ALVARES MACHADO,10ª Presidente Prudente,21,21.02,9.50,8.50,Regente Feijó - A.P.,sim,1
+Álvaro de Carvalho,ALVARO DE CARVALHO,11ª Marília,20,2.07,9.50,9.80,Marília - A.P.,sim,1
+Alvinlândia,ALVINLANDIA,11ª Marília,17,1.87,9.50,8.90,Piratininga - A.P.,sim,1
+Americana,AMERICANA,5ª Campinas,5,222.43,10.00,10.00,Americana - A.P.,,1
+Américo Brasiliense,AMERICO BRASILIENSE,12ª Central,9,26.75,9.50,9.50,Guatapará - A.P.,sim,1
+Américo de Campos,AMERICO DE CAMPOS,8ª São José do Rio Preto,15,3.68,8.50,9.70,,,1
+Amparo,AMPARO,5ª Campinas,5,51.50,9.20,9.40,Paulínia - A.P.,sim,1
+Analândia,ANALANDIA,5ª Campinas,5,2.79,9.50,9.50,Guatapará - A.P.,sim,1
+Andradina,ANDRADINA,9ª Araçatuba,19,45.13,,,,,1
+Angatuba,ANGATUBA,16ª Itapeva,14,12.18,9.80,9.10,Cesário Lange - A.P.,sim,1
+Anhembi,ANHEMBI,4ª Sorocaba,10,3.29,8.10,7.50,,,1
+Anhumas,ANHUMAS,10ª Presidente Prudente,22,2.43,9.10,9.50,,,1
+Aparecida,APARECIDA,3ª São José dos Campos,2,25.98,9.60,9.60,,,1
+Aparecida d'Oeste,APARECIDA D'OESTE,8ª São José do Rio Preto,18,2.28,8.00,8.40,,,1
+Apiaí,APIAI,16ª Itapeva,11,13.66,9.20,9.50,Iperó - A.P.,sim,1
+Araçariguama,ARACARIGUAMA,4ª Sorocaba,10,13.71,9.40,9.20,Itapevi - A.P.,sim,1
+Araçatuba,ARACATUBA,9ª Araçatuba,19,184.41,9.70,8.50,,,1
+Araçoiaba da Serra,ARACOIABA DA SERRA,4ª Sorocaba,10,24.05,9.20,9.50,Iperó - A.P.,sim,1
+Aramina,ARAMINA,14ª Franca,8,3.68,,,,,1
+Arandu,ARANDU,16ª Itapeva,14,4.01,9.60,8.90,Piratininga - A.P.,sim,1
+Arapeí,ARAPEI,3ª São José dos Campos,2,1.12,,,,,1
+Araraquara,ARARAQUARA,12ª Central,13,224.73,9.50,9.50,Guatapará - A.P.,sim,1
+Araras,ARARAS,5ª Campinas,9,118.54,9.00,8.00,Rio das Pedras - A.P.,sim,1
+Arco-Íris,ARCO-IRIS,11ª Marília,20,0.93,7.60,7.90,,,1
+Arealva,AREALVA,7ª Bauru,13,4.56,6.70,7.90,,,1
+Areias,AREIAS,3ª São José dos Campos,2,1.96,9.60,9.60,,,1
+Areiópolis,AREIOPOLIS,4ª Sorocaba,13,7.01,8.30,8.20,,,1
+Ariranha,ARIRANHA,8ª São José do Rio Preto,15,5.16,9.80,9.80,Catanduva - A.P.,sim,1
+Artur Nogueira,ARTUR NOGUEIRA,5ª Campinas,5,40.04,9.70,9.50,Conchal - A.P.,sim,1
+Arujá,ARUJA,1ª Grande SP,6,70.07,7.90,7.20,Santa Isabel - A.P.,sim,1
+Aspásia,ASPASIA,8ª São José do Rio Preto,15,1.03,9.70,9.70,,,1
+Assis,ASSIS,11ª Marília,17,90.86,9.50,8.90,Quatá - A.P.,sim,1
+Atibaia,ATIBAIA,5ª Campinas,5,134.90,9.50,9.30,São Paulo - CDR,sim,1
+Auriflama,AURIFLAMA,9ª Araçatuba,18,8.76,10.00,10.00,Meridiano - A.P.,sim,1
+Avaí,AVAI,7ª Bauru,16,2.09,9.60,8.90,Piratininga - A.P.,sim,1
+Avanhandava,AVANHANDAVA,9ª Araçatuba,19,6.85,8.60,8.60,,,1
+Avaré,AVARE,4ª Sorocaba,17,73.27,7.60,9.30,,,1
+Bady Bassitt,BADY BASSITT,8ª São José do Rio Preto,16,22.46,10.00,10.00,Onda Verde - A.P.,sim,1
+Balbinos,BALBINOS,7ª Bauru,16,2.71,7.40,8.80,,,1
+Bálsamo,BALSAMO,8ª São José do Rio Preto,15,6.43,10.00,10.00,Onda Verde - A.P.,sim,1
+Bananal,BANANAL,3ª São José dos Campos,2,5.71,,,,,1
+Barão de Antonina,BARAO DE ANTONINA,16ª Itapeva,14,1.70,9.20,9.20,,,1
+Barbosa,BARBOSA,9ª Araçatuba,19,3.61,7.30,6.70,,,1
+Bariri,BARIRI,7ª Bauru,13,25.05,9.60,8.90,Piratininga - A.P.,sim,1
+Barra Bonita,BARRA BONITA,7ª Bauru,13,27.73,7.60,9.10,,,1
+Barra do Chapéu,BARRA DO CHAPEU,16ª Itapeva,11,1.35,4.20,5.80,,,1
+Barra do Turvo,BARRA DO TURVO,2Aª Registro,11,2.17,8.70,7.80,,,1
+Barretos,BARRETOS,13ª Barretos,12,110.88,9.20,8.70,Barretos - A.P.,,1
+Barrinha,BARRINHA,6ª Ribeirão Preto,9,26.48,9.50,6.00,Matão - A.P.,sim,1
+Barueri,BARUERI,1ª Grande SP,6,300.25,9.20,9.20,,,1
+Bastos,BASTOS,11ª Marília,21,13.36,9.50,8.90,Quatá - A.P.,sim,1
+Batatais,BATATAIS,14ª Franca,8,46.58,8.00,9.40,Sales Oliveira - A.P.,sim,1
+Bauru,BAURU,7ª Bauru,13,345.05,9.60,8.90,Piratininga - A.P.,sim,1
+Bebedouro,BEBEDOURO,13ª Barretos,12,60.44,9.80,9.80,Catanduva - A.P.,sim,1
+Bento de Abreu,BENTO DE ABREU,9ª Araçatuba,19,1.71,9.00,9.00,,,1
+Bernardino de Campos,BERNARDINO DE CAMPOS,11ª Marília,14,6.90,9.60,8.90,Piratininga - A.P.,sim,1
+Bertioga,BERTIOGA,2ª Santos,7,53.38,9.30,8.80,Santos - A.P.,sim,1
+Bilac,BILAC,9ª Araçatuba,19,4.91,8.40,7.90,,,1
+Birigui,BIRIGUI,9ª Araçatuba,19,108.61,7.50,7.60,,,1
+Biritiba Mirim,BIRITIBA MIRIM,1ª Grande SP,6,17.44,7.90,7.20,Santa Isabel - A.P.,sim,1
+Boa Esperança do Sul,BOA ESPERANCA DO SUL,12ª Central,13,8.63,9.50,8.50,,,1
+Bocaina,BOCAINA,7ª Bauru,13,7.63,9.60,8.90,Piratininga - A.P.,sim,1
+Bofete,BOFETE,4ª Sorocaba,10,5.35,8.00,8.80,,,1
+Boituva,BOITUVA,4ª Sorocaba,10,49.15,9.80,9.10,Cesário Lange - A.P.,sim,1
+Bom Jesus dos Perdões,BOM JESUS DOS PERDOES,5ª Campinas,5,14.61,9.50,9.30,São Paulo - CDR,sim,1
+Bom Sucesso de Itararé,BOM SUCESSO DE ITARARE,16ª Itapeva,14,1.76,9.20,9.50,Iperó - A.P.,sim,1
+Borá,BORA,11ª Marília,21,0.53,9.50,8.90,Quatá - A.P.,sim,1
+Boraceia,BORACEIA,7ª Bauru,13,3.19,9.60,8.90,Piratininga - A.P.,sim,1
+Borborema,BORBOREMA,12ª Central,16,9.30,8.30,7.70,,,1
+Borebi,BOREBI,7ª Bauru,13,1.70,9.70,9.70,,,1
+Botucatu,BOTUCATU,4ª Sorocaba,10,131.68,7.60,8.20,,,1
+Bragança Paulista,BRAGANCA PAULISTA,5ª Campinas,5,155.35,8.80,7.50,,,1
+Braúna,BRAUNA,9ª Araçatuba,19,3.48,8.00,7.30,,,1
+Brejo Alegre,BREJO ALEGRE,9ª Araçatuba,19,1.54,6.30,8.40,,,1
+Brodowski,BRODOWSKI,6ª Ribeirão Preto,4,20.53,9.10,10.00,Jardinópolis - A.P.,sim,1
+Brotas,BROTAS,5ª Campinas,13,15.80,9.80,9.80,Casa Branca - A.P.,sim,1
+Buri,BURI,16ª Itapeva,14,12.02,6.10,3.60,,,1
+Buritama,BURITAMA,9ª Araçatuba,19,11.68,7.80,7.80,,,1
+Buritizal,BURITIZAL,14ª Franca,8,2.70,9.40,,,,1
+Cabrália Paulista,CABRALIA PAULISTA,7ª Bauru,17,2.53,9.60,8.90,Piratininga - A.P.,sim,1
+Cabreúva,CABREUVA,5ª Campinas,10,35.93,9.10,8.80,,,1
+Caçapava,CACAPAVA,3ª São José dos Campos,2,77.33,9.80,9.60,Tremembé - A.P.,sim,1
+Cachoeira Paulista,CACHOEIRA PAULISTA,3ª São José dos Campos,2,24.14,9.60,9.60,,,1
+Caconde,CACONDE,5ª Campinas,4,8.34,8.80,9.80,Tapiratiba - A.P.,sim,1
+Cafelândia,CAFELANDIA,7ª Bauru,16,10.89,9.80,9.80,Catanduva - A.P.,sim,1
+Caiabu,CAIABU,10ª Presidente Prudente,21,2.10,9.80,8.50,Regente Feijó - A.P.,sim,1
+Caieiras,CAIEIRAS,1ª Grande SP,6,78.06,9.50,9.50,Caieiras - A.P.,,1
+Caiuá,CAIUA,10ª Presidente Prudente,22,1.67,8.60,8.60,,,1
+Cajamar,CAJAMAR,1ª Grande SP,6,77.98,9.50,9.50,Caieiras - A.P.,sim,1
+Cajati,CAJATI,2Aª Registro,11,15.76,7.40,8.40,,,1
+Cajobi,CAJOBI,13ª Barretos,15,6.12,8.80,7.20,,,1
+Cajuru,CAJURU,6ª Ribeirão Preto,4,15.12,8.00,10.00,Jardinópolis - A.P.,sim,1
+Campina do Monte Alegre,CAMPINA DO MONTE ALEGRE,16ª Itapeva,14,3.53,9.00,7.30,,,1
+Campinas,CAMPINAS,5ª Campinas,5,1299.76,9.20,9.40,Paulínia - A.P.,sim,1
+Campo Limpo Paulista,CAMPO LIMPO PAULISTA,5ª Campinas,5,62.63,9.50,9.50,Caieiras - A.P.,sim,1
+Campos do Jordão,CAMPOS DO JORDAO,3ª São José dos Campos,1,35.20,9.80,9.60,Tremembé - A.P.,sim,1
+Campos Novos Paulista,CAMPOS NOVOS PAULISTA,11ª Marília,17,2.80,9.30,9.70,,,1
+Cananéia,CANANEIA,2Aª Registro,11,7.71,8.70,8.70,Pariquera-Açu,sim,1
+Canas,CANAS,3ª São José dos Campos,2,3.22,9.60,9.60,,,1
+Cândido Mota,CANDIDO MOTA,11ª Marília,17,22.82,9.50,8.90,Quatá - A.P.,sim,1
+Cândido Rodrigues,CANDIDO RODRIGUES,12ª Central,15,1.76,7.50,7.70,,,1
+Canitar,CANITAR,11ª Marília,17,4.50,9.60,8.90,Piratininga - A.P.,sim,1
+Capão Bonito,CAPAO BONITO,16ª Itapeva,14,32.27,8.50,7.20,,,1
+Capela do Alto,CAPELA DO ALTO,4ª Sorocaba,10,13.14,9.20,9.50,Iperó - A.P.,sim,1
+Capivari,CAPIVARI,5ª Campinas,5,39.55,9.20,8.00,Rio das Pedras - A.P.,sim,1
+Caraguatatuba,CARAGUATATUBA,3ª São José dos Campos,3,126.22,10.00,10.00,Jambeiro - A.P.,sim,1
+Carapicuíba,CARAPICUIBA,1ª Grande SP,6,358.41,9.20,9.20,,,1
+Cardoso,CARDOSO,8ª São José do Rio Preto,15,7.40,4.50,8.60,,,1
+Casa Branca,CASA BRANCA,5ª Campinas,4,17.15,9.80,9.80,Casa Branca - A.P.,,1
+Cássia dos Coqueiros,CASSIA DOS COQUEIROS,6ª Ribeirão Preto,4,1.36,7.40,6.90,,,1
+Castilho,CASTILHO,9ª Araçatuba,19,10.97,9.00,7.50,,,1
+Catanduva,CATANDUVA,8ª São José do Rio Preto,15,106.37,9.80,9.80,Catanduva - A.P.,,1
+Catiguá,CATIGUA,8ª São José do Rio Preto,15,4.76,9.80,9.80,Catanduva - A.P.,sim,1
+Cedral,CEDRAL,8ª São José do Rio Preto,15,8.50,10.00,10.00,Onda Verde - A.P.,sim,1
+Cerqueira César,CERQUEIRA CESAR,4ª Sorocaba,17,13.26,5.70,6.10,,,1
+Cerquilho,CERQUILHO,4ª Sorocaba,10,35.16,9.00,7.20,,,1
+Cesário Lange,CESARIO LANGE,4ª Sorocaba,10,10.64,9.80,9.10,Cesário Lange - A.P.,,1
+Charqueada,CHARQUEADA,5ª Campinas,5,10.30,9.00,8.00,Rio das Pedras - A.P.,sim,1
+Chavantes,CHAVANTES,11ª Marília,17,8.43,9.60,8.90,Piratininga - A.P.,sim,1
+Clementina,CLEMENTINA,9ª Araçatuba,20,4.78,7.90,8.00,,,1
+Colina,COLINA,13ª Barretos,12,12.58,9.30,10.00,,,1
+Colômbia,COLOMBIA,13ª Barretos,12,3.36,8.40,9.50,Guará - A.P.,sim,1
+Conchal,CONCHAL,5ª Campinas,9,22.21,9.70,9.50,Conchal - A.P.,,1
+Conchas,CONCHAS,4ª Sorocaba,10,8.41,9.00,8.00,Rio das Pedras - A.P.,sim,1
+Cordeirópolis,CORDEIROPOLIS,5ª Campinas,5,16.92,8.40,7.00,,,1
+Coroados,COROADOS,9ª Araçatuba,19,3.29,7.80,9.00,,,1
+Coronel Macedo,CORONEL MACEDO,16ª Itapeva,14,2.47,9.50,9.20,,,1
+Corumbataí,CORUMBATAI,5ª Campinas,5,1.94,9.50,8.00,Rio das Pedras - A.P.,sim,1
+Cosmópolis,COSMOPOLIS,5ª Campinas,5,47.70,9.20,9.40,Paulínia - A.P.,sim,1
+Cosmorama,COSMORAMA,8ª São José do Rio Preto,15,4.92,10.00,10.00,Meridiano - A.P.,sim,1
+Cotia,COTIA,1ª Grande SP,6,253.18,9.20,9.20,,,1
+Cravinhos,CRAVINHOS,6ª Ribeirão Preto,4,27.01,10.00,9.50,Guará - A.P.,sim,1
+Cristais Paulista,CRISTAIS PAULISTA,14ª Franca,8,5.53,10.00,9.50,Guará - A.P.,sim,1
+Cruzália,CRUZALIA,11ª Marília,17,1.00,8.40,4.90,,,1
+Cruzeiro,CRUZEIRO,3ª São José dos Campos,2,59.67,9.60,9.60,,,1
+Cubatão,CUBATAO,2ª Santos,7,103.25,9.30,8.80,Santos - A.P.,sim,1
+Cunha,CUNHA,3ª São José dos Campos,2,9.28,9.60,9.60,,,1
+Descalvado,DESCALVADO,12ª Central,9,23.70,9.50,9.50,Guatapará - A.P.,sim,1
+Diadema,DIADEMA,1ª Grande SP,6,363.22,9.30,9.00,Mauá - A.P.,sim,1
+Dirce Reis,DIRCE REIS,8ª São José do Rio Preto,18,0.93,9.00,7.90,,,1
+Divinolândia,DIVINOLANDIA,5ª Campinas,4,5.44,8.80,9.80,Tapiratiba - A.P.,sim,1
+Dobrada,DOBRADA,12ª Central,16,6.14,9.50,9.50,Guatapará - A.P.,sim,1
+Dois Córregos,DOIS CORREGOS,7ª Bauru,13,16.70,8.20,8.20,,,1
+Dolcinópolis,DOLCINOPOLIS,8ª São José do Rio Preto,15,1.41,10.00,10.00,Meridiano - A.P.,sim,1
+Dourado,DOURADO,12ª Central,13,5.37,6.60,8.80,,,1
+Dracena,DRACENA,10ª Presidente Prudente,20,34.58,8.70,9.60,Adamantina - A.P.,sim,1
+Duartina,DUARTINA,7ª Bauru,17,7.90,5.00,7.30,,,1
+Dumont,DUMONT,6ª Ribeirão Preto,9,6.68,9.50,9.50,Guatapará - A.P.,sim,1
+Echaporã,ECHAPORA,11ª Marília,17,3.71,9.50,9.80,Marília - A.P.,sim,1
+Eldorado,ELDORADO,2Aª Registro,11,4.83,8.70,8.50,,,1
+Elias Fausto,ELIAS FAUSTO,5ª Campinas,5,11.05,9.80,9.80,Indaiatuba - A.P.,sim,1
+Elisiário,ELISIARIO,8ª São José do Rio Preto,16,2.08,9.80,9.80,Catanduva - A.P.,sim,1
+Embaúba,EMBAUBA,13ª Barretos,15,1.45,10.00,9.80,Catanduva - A.P.,sim,1
+Embu das Artes,EMBU DAS ARTES,1ª Grande SP,6,232.44,9.20,,,,1
+Embu-Guaçu,EMBU-GUACU,1ª Grande SP,6,49.41,9.50,9.50,Caieiras - A.P.,sim,1
+Emilianópolis,EMILIANOPOLIS,10ª Presidente Prudente,21,1.90,8.60,8.50,Regente Feijó - A.P.,sim,1
+Engenheiro Coelho,ENGENHEIRO COELHO,5ª Campinas,9,13.34,9.70,9.50,Conchal - A.P.,sim,1
+Espírito Santo do Pinhal,ESPIRITO SANTO DO PINHAL,5ª Campinas,9,29.53,9.80,9.80,Casa Branca - A.P.,sim,1
+Espírito Santo do Turvo,ESPIRITO SANTO DO TURVO,11ª Marília,17,2.53,9.60,8.90,Piratininga - A.P.,sim,1
+Estiva Gerbi,ESTIVA GERBI,5ª Campinas,9,7.53,7.20,8.50,,,1
+Estrela d'Oeste,ESTRELA D'OESTE,8ª São José do Rio Preto,15,5.69,9.20,8.20,,,1
+Estrela do Norte,ESTRELA DO NORTE,10ª Presidente Prudente,22,1.59,9.80,7.80,Pirapozinho - A.P.,sim,1
+Euclides da Cunha Paulista,EUCLIDES DA CUNHA PAULISTA,10ª Presidente Prudente,22,3.43,7.50,8.70,,,1
+Fartura,FARTURA,16ª Itapeva,14,9.64,7.80,7.70,,,1
+Fernando Prestes,FERNANDO PRESTES,12ª Central,15,3.83,8.30,8.90,,,1
+Fernandópolis,FERNANDOPOLIS,8ª São José do Rio Preto,15,56.92,10.00,10.00,Meridiano - A.P.,sim,1
+Fernão,FERNAO,11ª Marília,17,0.72,9.50,9.80,Marília - A.P.,sim,1
+Ferraz de Vasconcelos,FERRAZ DE VASCONCELOS,1ª Grande SP,6,166.41,9.50,10.00,Jambeiro - A.P.,sim,1
+Flora Rica,FLORA RICA,10ª Presidente Prudente,21,0.85,8.70,9.60,Adamantina - A.P.,sim,1
+Floreal,FLOREAL,8ª São José do Rio Preto,18,1.61,7.90,7.40,,,1
+Flórida Paulista,FLORIDA PAULISTA,10ª Presidente Prudente,21,7.44,9.60,9.60,,,1
+Florínea,FLORINEA,11ª Marília,17,1.85,8.80,8.50,,,1
+Franca,FRANCA,14ª Franca,8,324.07,7.50,7.90,,,1
+Francisco Morato,FRANCISCO MORATO,1ª Grande SP,6,153.61,9.50,9.50,Caieiras - A.P.,sim,1
+Franco da Rocha,FRANCO DA ROCHA,1ª Grande SP,6,129.83,9.50,9.50,Caieiras - A.P.,sim,1
+Gabriel Monteiro,GABRIEL MONTEIRO,9ª Araçatuba,20,1.75,9.50,9.00,,,1
+Gália,GALIA,11ª Marília,17,3.63,9.50,9.80,Marília - A.P.,sim,1
+Garça,GARCA,11ª Marília,20,32.68,9.50,9.80,Marília - A.P.,sim,1
+Gastão Vidigal,GASTAO VIDIGAL,9ª Araçatuba,19,2.03,9.20,8.80,,,1
+Gavião Peixoto,GAVIAO PEIXOTO,12ª Central,13,3.03,7.90,8.60,,,1
+General Salgado,GENERAL SALGADO,9ª Araçatuba,18,6.53,7.50,8.40,,,1
+Getulina,GETULINA,7ª Bauru,20,5.54,9.50,9.80,Marília - A.P.,sim,1
+Glicério,GLICERIO,9ª Araçatuba,19,2.41,7.80,7.80,,,1
+Guaiçara,GUAICARA,7ª Bauru,16,7.47,9.60,8.90,Piratininga - A.P.,sim,1
+Guaimbê,GUAIMBE,7ª Bauru,20,3.47,9.60,8.80,,,1
+Guaíra,GUAIRA,13ª Barretos,8,31.37,9.20,8.70,Barretos - A.P.,sim,1
+Guapiaçu,GUAPIACU,8ª São José do Rio Preto,15,14.68,10.00,10.00,Onda Verde - A.P.,sim,1
+Guapiara,GUAPIARA,16ª Itapeva,14,4.88,8.00,7.60,,,1
+Guará,GUARA,14ª Franca,8,12.80,10.00,9.50,Guará - A.P.,,1
+Guaraçaí,GUARACAI,9ª Araçatuba,19,4.13,7.50,5.60,,,1
+Guaraci,GUARACI,13ª Barretos,12,6.88,9.60,7.70,,,1
+Guarani d'Oeste,GUARANI D'OESTE,8ª São José do Rio Preto,15,1.22,10.00,10.00,Meridiano - A.P.,sim,1
+Guarantã,GUARANTA,7ª Bauru,16,3.74,9.50,9.80,Marília - A.P.,sim,1
+Guararapes,GUARARAPES,9ª Araçatuba,19,24.25,8.50,7.80,,,1
+Guararema,GUARAREMA,1ª Grande SP,2,21.49,10.00,10.00,Jambeiro - A.P.,sim,1
+Guaratinguetá,GUARATINGUETA,3ª São José dos Campos,2,105.22,9.60,9.60,,,1
+Guareí,GUAREI,4ª Sorocaba,14,5.80,9.80,9.10,Cesário Lange - A.P.,sim,1
+Guariba,GUARIBA,6ª Ribeirão Preto,9,30.00,9.10,8.40,,,1
+Guarujá,GUARUJA,2ª Santos,7,264.65,9.30,8.80,Santos - A.P.,sim,1
+Guarulhos,GUARULHOS,1ª Grande SP,6,1483.30,9.50,9.30,São Paulo - CDR,sim,1
+Guatapará,GUATAPARA,6ª Ribeirão Preto,9,4.37,9.50,9.50,Guatapará - A.P.,,1
+Guzolândia,GUZOLANDIA,9ª Araçatuba,18,2.62,9.70,9.70,,,1
+Herculândia,HERCULANDIA,11ª Marília,20,5.84,9.50,8.70,,,1
+Holambra,HOLAMBRA,5ª Campinas,5,8.71,9.70,9.50,Conchal - A.P.,sim,1
+Hortolândia,HORTOLANDIA,5ª Campinas,5,223.21,9.20,9.40,Paulínia - A.P.,sim,1
+Iacanga,IACANGA,7ª Bauru,13,6.97,8.40,8.40,,,1
+Iacri,IACRI,11ª Marília,20,3.64,9.50,8.90,Quatá - A.P.,sim,1
+Iaras,IARAS,4ª Sorocaba,17,2.32,9.60,8.90,Piratininga - A.P.,sim,1
+Ibaté,IBATE,12ª Central,13,26.16,4.60,2.30,,,1
+Ibirá,IBIRA,8ª São José do Rio Preto,16,7.95,9.80,9.80,Catanduva - A.P.,sim,1
+Ibirarema,IBIRAREMA,11ª Marília,17,4.26,9.50,8.20,,,1
+Ibitinga,IBITINGA,12ª Central,13,48.24,9.80,9.80,Catanduva - A.P.,sim,1
+Ibiúna,IBIUNA,4ª Sorocaba,10,43.39,9.20,9.60,Araçariguama - A.P.,sim,1
+Icém,ICEM,8ª São José do Rio Preto,12,4.69,10.00,10.00,Onda Verde - A.P.,sim,1
+Iepê,IEPE,10ª Presidente Prudente,22,4.78,9.50,8.90,Quatá - A.P.,sim,1
+Igaraçu do Tietê,IGARACU DO TIETE,7ª Bauru,13,16.19,4.80,3.40,,,1
+Igarapava,IGARAPAVA,14ª Franca,8,20.77,10.00,,,,1
+Igaratá,IGARATA,3ª São José dos Campos,2,5.70,7.90,7.20,Santa Isabel - A.P.,sim,1
+Iguape,IGUAPE,2Aª Registro,11,16.14,9.50,9.50,Caieiras - A.P.,sim,1
+Ilha Comprida,ILHA COMPRIDA,2Aª Registro,11,9.67,9.50,9.50,Caieiras - A.P.,sim,1
+Ilha Solteira,ILHA SOLTEIRA,9ª Araçatuba,18,16.30,8.10,5.40,,,1
+Ilhabela,ILHABELA,3ª São José dos Campos,3,28.35,10.00,10.00,Jambeiro - A.P.,sim,1
+Indaiatuba,INDAIATUBA,5ª Campinas,5,238.47,9.80,9.80,Indaiatuba - A.P.,,1
+Indiana,INDIANA,10ª Presidente Prudente,21,3.19,9.10,9.00,,,1
+Indiaporã,INDIAPORA,8ª São José do Rio Preto,15,2.38,7.70,7.80,,,1
+Inúbia Paulista,INUBIA PAULISTA,10ª Presidente Prudente,21,2.37,9.60,8.80,,,1
+Ipaussu,IPAUSSU,11ª Marília,14,9.47,9.10,7.50,,,1
+Iperó,IPERO,4ª Sorocaba,10,25.40,9.20,9.50,Iperó - A.P.,,1
+Ipeúna,IPEUNA,5ª Campinas,5,4.53,9.00,8.00,Rio das Pedras - A.P.,sim,1
+Ipiguá,IPIGUA,8ª São José do Rio Preto,15,4.27,10.00,10.00,Onda Verde - A.P.,sim,1
+Iporanga,IPORANGA,16ª Itapeva,11,1.34,10.00,10.00,,,1
+Ipuã,IPUA,14ª Franca,8,10.03,8.00,9.40,Sales Oliveira - A.P.,sim,1
+Iracemápolis,IRACEMAPOLIS,5ª Campinas,5,15.66,9.00,8.00,Rio das Pedras - A.P.,sim,1
+Irapuã,IRAPUA,8ª São José do Rio Preto,16,4.40,9.60,9.80,Catanduva - A.P.,sim,1
+Irapuru,IRAPURU,10ª Presidente Prudente,21,3.68,8.70,9.60,Adamantina - A.P.,sim,1
+Itaberá,ITABERA,16ª Itapeva,14,8.76,4.90,9.40,,,1
+Itaí,ITAI,16ª Itapeva,14,15.07,9.10,9.30,,,1
+Itajobi,ITAJOBI,8ª São José do Rio Preto,16,10.81,9.80,9.80,Catanduva - A.P.,sim,1
+Itaju,ITAJU,7ª Bauru,13,2.10,9.70,8.80,,,1
+Itanhaém,ITANHAEM,2ª Santos,7,105.51,9.30,9.00,Mauá - A.P.,sim,1
+Itaoca,ITAOCA,16ª Itapeva,11,1.15,7.60,7.50,,,1
+Itapecerica da Serra,ITAPECERICA DA SERRA,1ª Grande SP,6,138.66,9.50,9.50,Caieiras - A.P.,sim,1
+Itapetininga,ITAPETININGA,4ª Sorocaba,14,133.55,9.80,9.10,Cesário Lange - A.P.,sim,1
+Itapeva,ITAPEVA,16ª Itapeva,14,62.96,8.90,9.30,,,1
+Itapevi,ITAPEVI,1ª Grande SP,6,215.30,9.40,9.20,Itapevi - A.P.,,1
+Itapira,ITAPIRA,5ª Campinas,9,56.01,9.10,7.70,,,1
+Itapirapuã Paulista,ITAPIRAPUA PAULISTA,16ª Itapeva,11,1.40,4.50,8.60,,,1
+Itápolis,ITAPOLIS,12ª Central,16,30.06,9.80,9.80,Catanduva - A.P.,sim,1
+Itaporanga,ITAPORANGA,16ª Itapeva,14,7.45,9.60,9.80,Marília - A.P.,sim,1
+Itapuí,ITAPUI,7ª Bauru,13,9.58,6.40,6.20,,,1
+Itapura,ITAPURA,9ª Araçatuba,19,2.36,7.90,9.00,,,1
+Itaquaquecetuba,ITAQUAQUECETUBA,1ª Grande SP,6,344.67,9.50,9.30,São Paulo - CDR,sim,1
+Itararé,ITARARE,16ª Itapeva,14,34.18,8.50,8.30,,,1
+Itariri,ITARIRI,2Aª Registro,11,8.58,7.80,7.60,,,1
+Itatiba,ITATIBA,5ª Campinas,5,110.18,9.20,8.90,,,1
+Itatinga,ITATINGA,4ª Sorocaba,17,11.72,7.60,8.20,Botucatu,sim,1
+Itirapina,ITIRAPINA,5ª Campinas,13,10.59,10.00,10.00,São Carlos - A.P.,sim,1
+Itirapuã,ITIRAPUA,14ª Franca,8,3.56,8.00,9.40,Sales Oliveira - A.P.,sim,1
+Itobi,ITOBI,5ª Campinas,4,5.02,8.80,9.80,Tapiratiba - A.P.,sim,1
+Itu,ITU,4ª Sorocaba,10,150.64,9.50,9.10,,,1
+Itupeva,ITUPEVA,5ª Campinas,5,56.82,9.20,9.40,Paulínia - A.P.,sim,1
+Ituverava,ITUVERAVA,14ª Franca,8,29.88,9.40,,,,1
+Jaborandi,JABORANDI,13ª Barretos,12,4.17,9.00,8.10,,,1
+Jaboticabal,JABOTICABAL,6ª Ribeirão Preto,9,57.52,10.00,9.80,,,1
+Jacareí,JACAREI,3ª São José dos Campos,2,220.81,10.00,10.00,,,1
+Jaci,JACI,8ª São José do Rio Preto,16,5.06,10.00,10.00,Onda Verde - A.P.,sim,1
+Jacupiranga,JACUPIRANGA,2Aª Registro,11,7.46,8.80,8.20,,,1
+Jaguariúna,JAGUARIUNA,5ª Campinas,5,48.30,9.20,9.50,Conchal - A.P.,sim,1
+Jales,JALES,8ª São José do Rio Preto,18,37.84,8.40,7.90,,,1
+Jambeiro,JAMBEIRO,3ª São José dos Campos,2,3.28,10.00,10.00,Jambeiro - A.P.,,1
+Jandira,JANDIRA,1ª Grande SP,6,109.40,9.40,9.20,Itapevi - A.P.,sim,1
+Jardinópolis,JARDINOPOLIS,6ª Ribeirão Preto,4,35.14,9.10,10.00,Jardinópolis - A.P.,,1
+Jarinu,JARINU,5ª Campinas,5,27.99,7.40,7.40,,,1
+Jaú,JAU,7ª Bauru,13,121.50,9.60,8.90,Piratininga - A.P.,sim,1
+Jeriquara,JERIQUARA,14ª Franca,8,2.47,8.70,7.30,,,1
+Joanópolis,JOANOPOLIS,5ª Campinas,5,6.67,8.80,7.50,,,1
+João Ramalho,JOAO RAMALHO,11ª Marília,17,2.76,9.50,8.90,Quatá - A.P.,sim,1
+José Bonifácio,JOSE BONIFACIO,8ª São José do Rio Preto,19,28.20,10.00,10.00,Onda Verde - A.P.,sim,1
+Júlio Mesquita,JULIO MESQUITA,11ª Marília,20,2.82,7.70,8.70,,,1
+Jumirim,JUMIRIM,4ª Sorocaba,10,1.44,9.00,8.00,Rio das Pedras - A.P.,sim,1
+Jundiaí,JUNDIAI,5ª Campinas,5,403.66,9.20,9.40,Paulínia - A.P.,sim,1
+Junqueirópolis,JUNQUEIROPOLIS,10ª Presidente Prudente,21,13.59,8.60,7.20,,,1
+Juquiá,JUQUIA,2Aª Registro,11,8.06,9.50,9.50,Caieiras - A.P.,sim,1
+Juquitiba,JUQUITIBA,1ª Grande SP,11,11.21,9.50,9.50,Caieiras - A.P.,sim,1
+Lagoinha,LAGOINHA,3ª São José dos Campos,2,2.26,9.80,9.60,Tremembé - A.P.,sim,1
+Laranjal Paulista,LARANJAL PAULISTA,4ª Sorocaba,10,16.76,9.80,9.10,Cesário Lange - A.P.,sim,1
+Lavínia,LAVINIA,9ª Araçatuba,19,3.00,8.50,7.80,,,1
+Lavrinhas,LAVRINHAS,3ª São José dos Campos,2,4.77,9.60,9.60,,,1
+Leme,LEME,5ª Campinas,9,79.80,7.50,7.10,,,1
+Lençóis Paulista,LENCOIS PAULISTA,7ª Bauru,13,53.49,7.50,7.60,,,1
+Limeira,LIMEIRA,5ª Campinas,5,262.97,8.90,8.50,,,1
+Lindoia,LINDOIA,5ª Campinas,9,4.31,9.20,9.40,Paulínia - A.P.,sim,1
+Lins,LINS,7ª Bauru,16,60.75,9.80,9.80,Catanduva - A.P.,sim,1
+Lorena,LORENA,3ª São José dos Campos,2,68.06,9.60,9.60,,,1
+Lourdes,LOURDES,9ª Araçatuba,19,1.18,8.60,9.00,,,1
+Louveira,LOUVEIRA,5ª Campinas,5,42.05,9.20,9.40,Paulínia - A.P.,sim,1
+Lucélia,LUCELIA,10ª Presidente Prudente,20,11.84,8.70,9.60,Adamantina - A.P.,sim,1
+Lucianópolis,LUCIANOPOLIS,7ª Bauru,17,1.37,9.60,8.90,Piratininga - A.P.,sim,1
+Luiz Antônio,LUIS ANTONIO,6ª Ribeirão Preto,9,8.62,9.50,9.50,Guatapará - A.P.,sim,1
+Luiziânia,LUIZIANIA,9ª Araçatuba,20,3.02,9.50,7.30,,,1
+Lupércio,LUPERCIO,11ª Marília,17,2.54,9.50,9.80,Marília - A.P.,sim,1
+Lutécia,LUTECIA,11ª Marília,21,1.50,9.50,8.90,Quatá - A.P.,sim,1
+Macatuba,MACATUBA,7ª Bauru,13,11.65,9.20,7.90,,,1
+Macaubal,MACAUBAL,8ª São José do Rio Preto,19,4.75,9.00,9.60,,,1
+Macedônia,MACEDONIA,8ª São José do Rio Preto,15,2.10,9.10,7.50,,,1
+Magda,MAGDA,8ª São José do Rio Preto,19,1.88,10.00,10.00,Meridiano - A.P.,sim,1
+Mairinque,MAIRINQUE,4ª Sorocaba,10,38.58,9.40,9.60,Araçariguama - A.P.,sim,1
+Mairiporã,MAIRIPORA,1ª Grande SP,6,70.59,9.50,9.30,São Paulo - CDR,sim,1
+Manduri,MANDURI,4ª Sorocaba,14,6.20,7.20,7.10,,,1
+Marabá Paulista,MARABA PAULISTA,10ª Presidente Prudente,22,1.22,8.50,7.50,,,1
+Maracaí,MARACAI,11ª Marília,17,8.17,7.90,7.80,,,1
+Marapoama,MARAPOAMA,8ª São José do Rio Preto,16,2.13,9.80,9.80,Catanduva - A.P.,sim,1
+Mariápolis,MARIAPOLIS,10ª Presidente Prudente,21,2.13,8.70,9.60,Adamantina - A.P.,sim,1
+Marília,MARILIA,11ª Marília,21,220.06,9.50,9.80,Marília - A.P.,,1
+Marinópolis,MARINOPOLIS,8ª São José do Rio Preto,18,1.05,8.80,8.70,,,1
+Martinópolis,MARTINOPOLIS,10ª Presidente Prudente,21,15.13,9.80,8.50,Regente Feijó - A.P.,sim,1
+Matão,MATAO,12ª Central,16,63.68,8.70,6.00,Matão - A.P.,,1
+Mauá,MAUA,1ª Grande SP,6,384.92,9.30,9.00,Mauá - A.P.,,1
+Mendonça,MENDONCA,8ª São José do Rio Preto,16,3.99,9.80,9.80,Catanduva - A.P.,sim,1
+Meridiano,MERIDIANO,8ª São José do Rio Preto,15,2.68,10.00,10.00,Meridiano - A.P.,,1
+Mesópolis,MESOPOLIS,8ª São José do Rio Preto,15,1.16,10.00,10.00,Meridiano - A.P.,sim,1
+Miguelópolis,MIGUELOPOLIS,14ª Franca,8,13.09,9.20,8.70,Barretos - A.P.,sim,1
+Mineiros do Tietê,MINEIROS DO TIETE,7ª Bauru,13,7.62,8.20,7.40,,,1
+Mira Estrela,MIRA ESTRELA,8ª São José do Rio Preto,15,1.80,8.90,7.90,,,1
+Miracatu,MIRACATU,2Aª Registro,11,8.42,9.50,9.50,Caieiras - A.P.,sim,1
+Mirandópolis,MIRANDOPOLIS,9ª Araçatuba,19,20.46,,,,,1
+Mirante do Paranapanema,MIRANTE DO PARANAPANEMA,10ª Presidente Prudente,22,6.74,9.50,8.70,,,1
+Mirassol,MIRASSOL,8ª São José do Rio Preto,15,51.30,9.80,9.80,,,1
+Mirassolândia,MIRASSOLANDIA,8ª São José do Rio Preto,15,2.89,9.50,9.50,,,1
+Mococa,MOCOCA,5ª Campinas,4,52.65,8.20,8.30,,,1
+Mogi das Cruzes,MOGI DAS CRUZES,1ª Grande SP,6,397.56,10.00,10.00,Jambeiro - A.P.,sim,1
+Mogi Guaçu,MOGI GUACU,5ª Campinas,9,140.16,9.80,9.80,Casa Branca - A.P.,sim,1
+Mogi Mirim,MOGI MIRIM,5ª Campinas,9,72.25,9.80,9.80,Casa Branca - A.P.,sim,1
+Mombuca,MOMBUCA,5ª Campinas,5,2.28,9.00,8.00,Rio das Pedras - A.P.,sim,1
+Monções,MONCOES,8ª São José do Rio Preto,19,1.23,9.70,8.80,,,1
+Mongaguá,MONGAGUA,2ª Santos,7,51.28,9.30,8.80,Santos - A.P.,sim,1
+Monte Alegre do Sul,MONTE ALEGRE DO SUL,5ª Campinas,5,4.39,9.20,9.40,Paulínia - A.P.,sim,1
+Monte Alto,MONTE ALTO,6ª Ribeirão Preto,15,37.63,8.00,9.40,Sales Oliveira - A.P.,sim,1
+Monte Aprazível,MONTE APRAZIVEL,8ª São José do Rio Preto,18,14.78,10.00,10.00,Onda Verde - A.P.,sim,1
+Monte Azul Paulista,MONTE AZUL PAULISTA,13ª Barretos,15,12.08,9.60,9.60,,,1
+Monte Castelo,MONTE CASTELO,10ª Presidente Prudente,20,2.55,7.90,8.80,,,1
+Monte Mor,MONTE MOR,5ª Campinas,5,52.66,9.80,8.00,Rio das Pedras - A.P.,sim,1
+Monteiro Lobato,MONTEIRO LOBATO,3ª São José dos Campos,2,1.10,9.80,9.60,Tremembé - A.P.,sim,1
+Morro Agudo,MORRO AGUDO,14ª Franca,12,21.96,8.00,9.40,Sales Oliveira - A.P.,sim,1
+Morungaba,MORUNGABA,5ª Campinas,5,8.42,9.20,9.40,Paulínia - A.P.,sim,1
+Motuca,MOTUCA,12ª Central,9,2.08,7.40,8.90,,,1
+Murutinga do Sul,MURUTINGA DO SUL,9ª Araçatuba,19,1.93,9.50,7.50,,,1
+Nantes,NANTES,10ª Presidente Prudente,22,1.73,9.00,8.60,,,1
+Narandiba,NARANDIBA,10ª Presidente Prudente,22,3.74,9.10,7.80,Pirapozinho - A.P.,sim,1
+Natividade da Serra,NATIVIDADE DA SERRA,3ª São José dos Campos,2,2.09,9.80,10.00,Jambeiro - A.P.,sim,1
+Nazaré Paulista,NAZARE PAULISTA,5ª Campinas,5,6.55,7.90,7.20,Santa Isabel - A.P.,sim,1
+Neves Paulista,NEVES PAULISTA,8ª São José do Rio Preto,18,6.26,10.00,10.00,Onda Verde - A.P.,sim,1
+Nhandeara,NHANDEARA,8ª São José do Rio Preto,18,5.78,10.00,10.00,Meridiano - A.P.,sim,1
+Nipoã,NIPOA,8ª São José do Rio Preto,19,3.11,6.80,8.80,,,1
+Nova Aliança,NOVA ALIANCA,8ª São José do Rio Preto,16,4.32,10.00,10.00,Onda Verde - A.P.,sim,1
+Nova Campina,NOVA CAMPINA,16ª Itapeva,14,4.29,7.30,7.10,,,1
+Nova Canaã Paulista,NOVA CANAA PAULISTA,8ª São José do Rio Preto,18,0.96,7.20,9.50,,,1
+Nova Castilho,NOVA CASTILHO,9ª Araçatuba,19,0.55,7.80,9.20,,,1
+Nova Europa,NOVA EUROPA,12ª Central,13,6.37,9.80,9.80,Catanduva - A.P.,sim,1
+Nova Granada,NOVA GRANADA,8ª São José do Rio Preto,15,12.71,10.00,10.00,Onda Verde - A.P.,sim,1
+Nova Guataporanga,NOVA GUATAPORANGA,10ª Presidente Prudente,20,1.39,8.00,8.10,,,1
+Nova Independência,NOVA INDEPENDENCIA,9ª Araçatuba,20,2.58,8.70,9.60,Adamantina - A.P.,sim,1
+Nova Luzitânia,NOVA LUZITANIA,9ª Araçatuba,19,1.73,10.00,10.00,Meridiano - A.P.,sim,1
+Nova Odessa,NOVA ODESSA,5ª Campinas,5,51.28,9.20,9.40,Paulínia - A.P.,sim,1
+Novais,NOVAIS,8ª São José do Rio Preto,15,2.93,9.80,9.80,Catanduva - A.P.,sim,1
+Novo Horizonte,NOVO HORIZONTE,8ª São José do Rio Preto,16,30.17,9.80,9.80,Catanduva - A.P.,sim,1
+Nuporanga,NUPORANGA,14ª Franca,8,4.96,8.00,9.40,Sales Oliveira - A.P.,sim,1
+Ocauçu,OCAUCU,11ª Marília,17,2.65,9.60,9.80,Marília - A.P.,sim,1
+Óleo,OLEO,11ª Marília,17,1.36,9.50,8.50,,,1
+Olímpia,OLIMPIA,13ª Barretos,15,44.08,10.00,10.00,Onda Verde - A.P.,sim,1
+Onda Verde,ONDA VERDE,8ª São José do Rio Preto,15,3.16,10.00,10.00,Onda Verde - A.P.,,1
+Oriente,ORIENTE,11ª Marília,21,4.11,9.00,4.00,,,1
+Orindiúva,ORINDIUVA,8ª São José do Rio Preto,15,4.02,9.00,10.00,,,1
+Orlândia,ORLANDIA,14ª Franca,12,30.66,8.00,9.40,Sales Oliveira - A.P.,sim,1
+Osasco,OSASCO,1ª Grande SP,6,835.47,9.40,9.20,,,1
+Oscar Bressane,OSCAR BRESSANE,11ª Marília,21,1.45,9.50,9.80,Marília - A.P.,sim,1
+Osvaldo Cruz,OSVALDO CRUZ,10ª Presidente Prudente,21,23.78,9.60,9.40,Osvaldo Cruz - A.P.,,1
+Ourinhos,OURINHOS,11ª Marília,17,94.45,9.60,8.90,Piratininga - A.P.,sim,1
+Ouro Verde,OURO VERDE,10ª Presidente Prudente,21,5.23,7.40,8.70,,,1
+Ouroeste,OUROESTE,8ª São José do Rio Preto,15,6.82,10.00,10.00,Meridiano - A.P.,sim,1
+Pacaembu,PACAEMBU,10ª Presidente Prudente,20,6.42,9.00,7.10,,,1
+Palestina,PALESTINA,8ª São José do Rio Preto,15,7.11,10.00,10.00,Onda Verde - A.P.,sim,1
+Palmares Paulista,PALMARES PAULISTA,8ª São José do Rio Preto,15,6.63,9.80,9.80,Catanduva - A.P.,sim,1
+Palmeira d'Oeste,PALMEIRA D'OESTE,8ª São José do Rio Preto,18,5.17,8.70,8.80,,,1
+Palmital,PALMITAL,11ª Marília,17,13.09,9.50,8.90,Quatá - A.P.,sim,1
+Panorama,PANORAMA,10ª Presidente Prudente,20,10.36,4.60,3.90,,,1
+Paraguaçu Paulista,PARAGUACU PAULISTA,11ª Marília,17,30.86,9.50,8.90,Quatá - A.P.,sim,1
+Paraibuna,PARAIBUNA,3ª São José dos Campos,2,7.70,10.00,10.00,Jambeiro - A.P.,sim,1
+Paraíso,PARAISO,8ª São José do Rio Preto,15,3.79,9.80,9.80,Catanduva - A.P.,sim,1
+Paranapanema,PARANAPANEMA,16ª Itapeva,14,11.36,5.70,4.00,,,1
+Paranapuã,PARANAPUA,8ª São José do Rio Preto,15,2.64,7.30,8.30,,,1
+Parapuã,PARAPUA,11ª Marília,20,6.53,10.00,9.20,,,1
+Pardinho,PARDINHO,4ª Sorocaba,17,4.52,7.60,8.20,Botucatu,sim,1
+Pariquera-Açu,PARIQUERA-ACU,2Aª Registro,11,10.18,8.70,8.70,,,1
+Parisi,PARISI,8ª São José do Rio Preto,15,1.83,10.00,10.00,Meridiano - A.P.,sim,1
+Patrocínio Paulista,PATROCINIO PAULISTA,14ª Franca,8,8.93,8.00,9.40,Sales Oliveira - A.P.,sim,1
+Paulicéia,PAULICEIA,10ª Presidente Prudente,20,5.22,5.10,7.30,,,1
+Paulínia,PAULINIA,5ª Campinas,5,104.01,9.20,9.40,Paulínia - A.P.,,1
+Paulistânia,PAULISTANIA,7ª Bauru,17,1.14,7.70,8.90,Piratininga - A.P.,sim,1
+Paulo de Faria,PAULO DE FARIA,8ª São José do Rio Preto,15,4.56,9.00,8.00,,,1
+Pederneiras,PEDERNEIRAS,7ª Bauru,13,34.70,7.80,7.50,,,1
+Pedra Bela,PEDRA BELA,5ª Campinas,5,1.28,8.80,7.50,,,1
+Pedranópolis,PEDRANOPOLIS,8ª São José do Rio Preto,15,1.25,10.00,10.00,Meridiano - A.P.,sim,1
+Pedregulho,PEDREGULHO,14ª Franca,8,8.76,10.00,9.50,Guará - A.P.,sim,1
+Pedreira,PEDREIRA,5ª Campinas,5,34.92,9.20,9.40,Paulínia - A.P.,sim,1
+Pedrinhas Paulista,PEDRINHAS PAULISTA,11ª Marília,17,1.79,8.00,8.90,Quatá - A.P.,sim,1
+Pedro de Toledo,PEDRO DE TOLEDO,2Aª Registro,11,5.35,1.40,4.60,,,1
+Penápolis,PENAPOLIS,9ª Araçatuba,19,48.74,9.40,9.40,,,1
+Pereira Barreto,PEREIRA BARRETO,9ª Araçatuba,19,15.98,9.60,9.60,,,1
+Pereiras,PEREIRAS,4ª Sorocaba,10,4.50,9.80,9.10,Cesário Lange - A.P.,sim,1
+Peruíbe,PERUIBE,2ª Santos,7,55.17,4.80,7.80,,,1
+Piacatu,PIACATU,9ª Araçatuba,20,3.64,9.50,8.60,,,1
+Piedade,PIEDADE,4ª Sorocaba,10,24.78,9.20,9.50,Iperó - A.P.,sim,1
+Pilar do Sul,PILAR DO SUL,4ª Sorocaba,14,15.82,9.80,9.50,Salto - A.P.,sim,1
+Pindamonhangaba,PINDAMONHANGABA,3ª São José dos Campos,2,149.72,9.80,9.60,Tremembé - A.P.,sim,1
+Pindorama,PINDORAMA,8ª São José do Rio Preto,15,9.77,9.80,9.80,Catanduva - A.P.,sim,1
+Pinhalzinho,PINHALZINHO,5ª Campinas,5,6.59,9.20,9.40,Paulínia - A.P.,sim,1
+Piquerobi,PIQUEROBI,10ª Presidente Prudente,21,1.87,9.50,8.50,Regente Feijó - A.P.,sim,1
+Piquete,PIQUETE,3ª São José dos Campos,2,8.04,9.60,9.60,,,1
+Piracaia,PIRACAIA,5ª Campinas,5,15.43,9.20,9.40,Paulínia - A.P.,sim,1
+Piracicaba,PIRACICABA,5ª Campinas,5,388.25,9.10,9.20,,,1
+Piraju,PIRAJU,16ª Itapeva,14,22.70,9.60,8.90,Piratininga - A.P.,sim,1
+Pirajuí,PIRAJUI,7ª Bauru,16,12.97,9.60,8.90,Piratininga - A.P.,sim,1
+Pirangi,PIRANGI,13ª Barretos,15,7.17,7.90,8.30,,,1
+Pirapora do Bom Jesus,PIRAPORA DO BOM JESUS,1ª Grande SP,6,12.79,9.20,9.20,,,1
+Pirapozinho,PIRAPOZINHO,10ª Presidente Prudente,22,17.33,9.10,7.80,Pirapozinho - A.P.,,1
+Pirassununga,PIRASSUNUNGA,5ª Campinas,9,58.00,5.10,5.00,,,1
+Piratininga,PIRATININGA,7ª Bauru,16,9.55,9.60,8.90,Piratininga - A.P.,,1
+Pitangueiras,PITANGUEIRAS,6ª Ribeirão Preto,9,26.45,9.80,9.50,Guará - A.P.,sim,1
+Planalto,PLANALTO,8ª São José do Rio Preto,19,2.76,7.20,7.20,,,1
+Platina,PLATINA,11ª Marília,17,1.79,9.50,8.90,Quatá - A.P.,sim,1
+Poá,POA,1ª Grande SP,6,95.54,9.50,9.30,São Paulo - CDR,sim,1
+Poloni,POLONI,8ª São José do Rio Preto,19,3.66,7.60,10.00,Onda Verde - A.P.,sim,1
+Pompeia,POMPEIA,11ª Marília,20,13.58,9.50,8.90,Quatá - A.P.,sim,1
+Pongaí,PONGAI,7ª Bauru,16,2.04,9.80,9.80,Catanduva - A.P.,sim,1
+Pontal,PONTAL,6ª Ribeirão Preto,9,29.91,8.00,9.40,Sales Oliveira - A.P.,sim,1
+Pontalinda,PONTALINDA,8ª São José do Rio Preto,18,2.46,10.00,10.00,Meridiano - A.P.,sim,1
+Pontes Gestal,PONTES GESTAL,8ª São José do Rio Preto,15,1.51,9.50,10.00,Meridiano - A.P.,sim,1
+Populina,POPULINA,8ª São José do Rio Preto,15,2.43,8.20,7.10,,,1
+Porangaba,PORANGABA,4ª Sorocaba,10,4.38,9.80,9.10,Cesário Lange - A.P.,sim,1
+Porto Feliz,PORTO FELIZ,4ª Sorocaba,10,39.72,9.20,9.50,Iperó - A.P.,sim,1
+Porto Ferreira,PORTO FERREIRA,12ª Central,9,42.54,7.60,6.30,,,1
+Potim,POTIM,3ª São José dos Campos,2,12.40,9.60,9.60,,,1
+Potirendaba,POTIRENDABA,8ª São José do Rio Preto,16,12.23,10.00,10.00,Onda Verde - A.P.,sim,1
+Pracinha,PRACINHA,10ª Presidente Prudente,21,0.92,8.70,9.60,Adamantina - A.P.,sim,1
+Pradópolis,PRADOPOLIS,6ª Ribeirão Preto,9,11.24,9.50,9.50,Guatapará - A.P.,sim,1
+Praia Grande,PRAIA GRANDE,2ª Santos,7,165.33,9.30,9.00,Mauá - A.P.,sim,1
+Pratânia,PRATANIA,4ª Sorocaba,17,2.98,7.90,9.00,,,1
+Presidente Alves,PRESIDENTE ALVES,7ª Bauru,16,2.34,7.50,8.20,,,1
+Presidente Bernardes,PRESIDENTE BERNARDES,10ª Presidente Prudente,22,7.06,9.50,8.50,Regente Feijó - A.P.,sim,1
+Presidente Epitácio,PRESIDENTE EPITACIO,10ª Presidente Prudente,22,29.86,7.50,8.50,,,1
+Presidente Prudente,PRESIDENTE PRUDENTE,10ª Presidente Prudente,22,206.21,9.80,8.50,Regente Feijó - A.P.,sim,1
+Presidente Venceslau,PRESIDENTE VENCESLAU,10ª Presidente Prudente,22,27.06,9.80,8.50,Regente Feijó - A.P.,sim,1
+Promissão,PROMISSAO,7ª Bauru,19,24.67,9.80,9.80,Catanduva - A.P.,sim,1
+Quadra,QUADRA,4ª Sorocaba,10,1.08,9.80,9.10,Cesário Lange - A.P.,sim,1
+Quatá,QUATA,11ª Marília,17,8.92,9.50,8.90,Quatá - A.P.,,1
+Queiroz,QUEIROZ,11ª Marília,20,2.16,7.30,8.90,,,1
+Queluz,QUELUZ,3ª São José dos Campos,2,5.74,9.60,9.60,,,1
+Quintana,QUINTANA,11ª Marília,20,4.71,8.50,8.40,,,1
+Rafard,RAFARD,5ª Campinas,5,5.71,9.00,8.00,Rio das Pedras - A.P.,sim,1
+Rancharia,RANCHARIA,10ª Presidente Prudente,17,21.23,9.50,8.90,Quatá - A.P.,sim,1
+Redenção da Serra,REDENCAO DA SERRA,3ª São José dos Campos,2,1.74,10.00,10.00,Jambeiro - A.P.,sim,1
+Regente Feijó,REGENTE FEIJO,10ª Presidente Prudente,22,13.36,9.80,8.50,Regente Feijó - A.P.,,1
+Reginópolis,REGINOPOLIS,7ª Bauru,16,3.73,7.40,7.70,,,1
+Registro,REGISTRO,2Aª Registro,11,43.24,7.50,7.50,,,1
+Restinga,RESTINGA,14ª Franca,8,3.75,7.00,7.50,,,1
+Ribeira,RIBEIRA,16ª Itapeva,11,1.18,,,,,1
+Ribeirão Bonito,RIBEIRAO BONITO,12ª Central,13,7.17,6.20,7.90,,,1
+Ribeirão Branco,RIBEIRAO BRANCO,16ª Itapeva,14,7.10,3.50,7.10,,,1
+Ribeirão Corrente,RIBEIRAO CORRENTE,14ª Franca,8,2.73,8.70,8.70,,,1
+Ribeirão do Sul,RIBEIRAO DO SUL,11ª Marília,17,2.66,8.30,8.70,,,1
+Ribeirão dos Índios,RIBEIRAO DOS INDIOS,10ª Presidente Prudente,21,1.24,9.20,9.20,,,1
+Ribeirão Grande,RIBEIRAO GRANDE,16ª Itapeva,14,2.14,8.90,9.70,,,1
+Ribeirão Pires,RIBEIRAO PIRES,1ª Grande SP,6,105.29,9.30,9.00,Mauá - A.P.,sim,1
+Ribeirão Preto,RIBEIRAO PRETO,6ª Ribeirão Preto,4,801.80,9.50,9.50,Guatapará - A.P.,sim,1
+Rifaina,RIFAINA,14ª Franca,8,2.59,9.20,9.20,,,1
+Rincão,RINCAO,12ª Central,9,5.29,9.50,9.50,Guatapará - A.P.,sim,1
+Rinópolis,RINOPOLIS,11ª Marília,20,5.46,9.20,10.00,,,1
+Rio Claro,RIO CLARO,5ª Campinas,5,186.71,9.50,7.40,,,1
+Rio das Pedras,RIO DAS PEDRAS,5ª Campinas,5,24.89,9.20,9.40,Paulínia - A.P.,sim,1
+Rio Grande da Serra,RIO GRANDE DA SERRA,1ª Grande SP,6,33.97,9.30,9.00,Mauá - A.P.,sim,1
+Riolândia,RIOLANDIA,8ª São José do Rio Preto,15,5.23,7.50,10.00,,,1
+Riversul,RIVERSUL,16ª Itapeva,14,2.95,9.80,9.50,Iperó - A.P.,sim,1
+Rosana,ROSANA,10ª Presidente Prudente,22,9.68,9.00,8.10,,,1
+Roseira,ROSEIRA,3ª São José dos Campos,2,7.27,9.60,9.60,,,1
+Rubiácea,RUBIACEA,9ª Araçatuba,19,1.70,9.00,9.00,,,1
+Rubineia,RUBINEIA,8ª São José do Rio Preto,18,2.50,8.60,7.90,Santa Fé do Sul,sim,1
+Sabino,SABINO,7ª Bauru,16,3.26,9.80,9.80,Catanduva - A.P.,sim,1
+Sagres,SAGRES,10ª Presidente Prudente,21,1.40,9.00,9.10,,,1
+Sales,SALES,8ª São José do Rio Preto,16,4.31,9.80,9.80,Catanduva - A.P.,sim,1
+Sales Oliveira,SALES OLIVEIRA,14ª Franca,4,7.75,8.00,9.40,Sales Oliveira - A.P.,,1
+Salesópolis,SALESOPOLIS,1ª Grande SP,6,6.91,10.00,10.00,Jambeiro - A.P.,sim,1
+Salmourão,SALMOURAO,10ª Presidente Prudente,20,3.14,10.00,7.90,,,1
+Saltinho,SALTINHO,5ª Campinas,5,5.27,9.00,8.00,Rio das Pedras - A.P.,sim,1
+Salto,SALTO,4ª Sorocaba,5,125.52,9.80,9.50,Salto - A.P.,,1
+Salto de Pirapora,SALTO DE PIRAPORA,4ª Sorocaba,10,33.59,7.70,6.80,,,1
+Salto Grande,SALTO GRANDE,11ª Marília,17,6.06,9.60,8.90,Quatá - A.P.,sim,1
+Sandovalina,SANDOVALINA,10ª Presidente Prudente,22,1.80,9.10,7.80,Pirapozinho - A.P.,sim,1
+Santa Adélia,SANTA ADELIA,8ª São José do Rio Preto,15,9.49,9.80,9.80,Catanduva - A.P.,sim,1
+Santa Albertina,SANTA ALBERTINA,8ª São José do Rio Preto,15,4.03,8.80,9.70,,,1
+Santa Bárbara d'Oeste,SANTA BARBARA D'OESTE,5ª Campinas,5,169.56,10.00,10.00,Americana - A.P.,sim,1
+Santa Branca,SANTA BRANCA,3ª São José dos Campos,2,8.45,10.00,10.00,Jambeiro - A.P.,sim,1
+Santa Clara d'Oeste,SANTA CLARA D'OESTE,8ª São José do Rio Preto,15,1.48,10.00,10.00,Meridiano - A.P.,sim,1
+Santa Cruz da Conceição,SANTA CRUZ DA CONCEICAO,5ª Campinas,9,2.49,9.20,9.40,Paulínia - A.P.,sim,1
+Santa Cruz da Esperança,SANTA CRUZ DA ESPERANCA,6ª Ribeirão Preto,4,1.15,9.50,9.50,,,1
+Santa Cruz das Palmeiras,SANTA CRUZ DAS PALMEIRAS,5ª Campinas,9,23.05,9.80,9.80,Casa Branca - A.P.,sim,1
+Santa Cruz do Rio Pardo,SANTA CRUZ DO RIO PARDO,11ª Marília,17,35.66,9.60,8.90,Piratininga - A.P.,sim,1
+Santa Ernestina,SANTA ERNESTINA,12ª Central,16,4.23,8.50,7.30,,,1
+Santa Fé do Sul,SANTA FE DO SUL,8ª São José do Rio Preto,18,28.12,8.60,7.90,,,1
+Santa Gertrudes,SANTA GERTRUDES,5ª Campinas,5,16.05,9.00,8.00,Rio das Pedras - A.P.,sim,1
+Santa Isabel,SANTA ISABEL,1ª Grande SP,2,34.82,7.90,7.20,Santa Isabel - A.P.,,1
+Santa Lúcia,SANTA LUCIA,12ª Central,9,4.87,8.40,8.80,,,1
+Santa Maria da Serra,SANTA MARIA DA SERRA,5ª Campinas,5,3.44,9.00,8.00,Rio das Pedras - A.P.,sim,1
+Santa Mercedes,SANTA MERCEDES,10ª Presidente Prudente,20,1.91,8.70,8.40,,,1
+Santa Rita d'Oeste,SANTA RITA D'OESTE,8ª São José do Rio Preto,15,1.51,7.80,7.70,,,1
+Santa Rita do Passa Quatro,SANTA RITA DO PASSA QUATRO,12ª Central,9,16.19,9.80,9.80,Casa Branca - A.P.,sim,1
+Santa Rosa de Viterbo,SANTA ROSA DE VITERBO,6ª Ribeirão Preto,4,16.04,9.20,9.20,,,1
+Santa Salete,SANTA SALETE,8ª São José do Rio Preto,18,0.85,7.50,10.00,Meridiano - A.P.,sim,1
+Santana da Ponte Pensa,SANTANA DA PONTE PENSA,8ª São José do Rio Preto,18,0.88,10.00,10.00,Meridiano - A.P.,sim,1
+Santana de Parnaíba,SANTANA DE PARNAIBA,1ª Grande SP,6,146.13,9.20,9.20,,,1
+Santo Anastácio,SANTO ANASTACIO,10ª Presidente Prudente,22,11.76,9.80,8.50,Regente Feijó - A.P.,sim,1
+Santo André,SANTO ANDRE,1ª Grande SP,6,859.30,9.10,7.40,,,1
+Santo Antônio da Alegria,SANTO ANTONIO DA ALEGRIA,6ª Ribeirão Preto,8,3.93,7.30,8.20,,,1
+Santo Antônio de Posse,SANTO ANTONIO DE POSSE,5ª Campinas,5,15.60,9.70,9.50,Conchal - A.P.,sim,1
+Santo Antônio do Aracanguá,SANTO ANTONIO DO ARACANGUA,9ª Araçatuba,19,4.83,8.00,8.20,,,1
+Santo Antônio do Jardim,SANTO ANTONIO DO JARDIM,5ª Campinas,9,2.83,9.80,9.80,Casa Branca - A.P.,sim,1
+Santo Antônio do Pinhal,SANTO ANTONIO DO PINHAL,3ª São José dos Campos,1,2.51,9.80,9.60,Tremembé - A.P.,sim,1
+Santo Expedito,SANTO EXPEDITO,10ª Presidente Prudente,21,1.92,7.30,7.80,,,1
+Santópolis do Aguapeí,SANTOPOLIS DO AGUAPEI,9ª Araçatuba,20,2.65,9.50,8.10,,,1
+Santos,SANTOS,2ª Santos,7,386.30,9.30,8.80,Santos - A.P.,,1
+São Bento do Sapucaí,SAO BENTO DO SAPUCAI,3ª São José dos Campos,1,4.52,9.80,9.60,Tremembé - A.P.,sim,1
+São Bernardo do Campo,SAO BERNARDO DO CAMPO,1ª Grande SP,6,920.97,9.30,9.00,Mauá - A.P.,sim,1
+São Caetano do Sul,SAO CAETANO DO SUL,1ª Grande SP,6,155.42,9.30,9.00,Mauá - A.P.,sim,1
+São Carlos,SAO CARLOS,12ª Central,13,234.71,10.00,10.00,São Carlos - A.P.,,1
+São Francisco,SAO FRANCISCO,8ª São José do Rio Preto,18,1.42,4.60,9.20,,,1
+São João da Boa Vista,SAO JOAO DA BOA VISTA,5ª Campinas,9,73.04,8.80,9.80,Tapiratiba - A.P.,sim,1
+São João das Duas Pontes,SAO JOAO DAS DUAS PONTES,8ª São José do Rio Preto,18,1.42,7.70,7.70,,,1
+São João de Iracema,SAO JOAO DE IRACEMA,9ª Araçatuba,18,1.09,10.00,10.00,Meridiano - A.P.,sim,1
+São João do Pau-d'Alho,SAO JOAO DO PAU D'ALHO,10ª Presidente Prudente,20,1.41,9.00,7.60,,,1
+São Joaquim da Barra,SAO JOAQUIM DA BARRA,14ª Franca,8,39.36,8.00,9.40,Sales Oliveira - A.P.,sim,1
+São José da Bela Vista,SAO JOSE DA BELA VISTA,14ª Franca,8,4.91,7.10,2.80,,,1
+São José do Barreiro,SAO JOSE DO BARREIRO,3ª São José dos Campos,2,1.93,9.60,9.60,,,1
+São José do Rio Pardo,SAO JOSE DO RIO PARDO,5ª Campinas,4,38.75,8.80,9.80,Tapiratiba - A.P.,sim,1
+São José do Rio Preto,SAO JOSE DO RIO PRETO,8ª São José do Rio Preto,15,550.03,10.00,10.00,Onda Verde - A.P.,sim,1
+São José dos Campos,SAO JOSE DOS CAMPOS,3ª São José dos Campos,2,789.58,9.80,10.00,,,1
+São Lourenço da Serra,SAO LOURENCO DA SERRA,1ª Grande SP,11,6.00,9.50,9.50,Caieiras - A.P.,sim,1
+São Luiz do Paraitinga,SAO LUIZ DO PARAITINGA,3ª São José dos Campos,2,4.08,10.00,10.00,Jambeiro - A.P.,sim,1
+São Manuel,SAO MANUEL,4ª Sorocaba,13,29.16,7.50,8.00,,,1
+São Miguel Arcanjo,SAO MIGUEL ARCANJO,4ª Sorocaba,14,15.70,8.20,8.60,,,1
+São Paulo,SAO PAULO,1ª Grande SP,6,11553.47,9.80,9.56,Caieiras - A.P.,sim,2
+São Pedro,SAO PEDRO,5ª Campinas,5,30.66,9.00,8.00,Rio das Pedras - A.P.,sim,1
+São Pedro do Turvo,SAO PEDRO DO TURVO,11ª Marília,17,3.91,7.70,8.80,,,1
+São Roque,SAO ROQUE,4ª Sorocaba,10,58.70,9.40,9.60,Araçariguama - A.P.,sim,1
+São Sebastião,SAO SEBASTIAO,3ª São José dos Campos,3,66.32,9.72,9.52,Jambeiro - A.P. | Santos - A.P.,sim,2
+São Sebastião da Grama,SAO SEBASTIAO DA GRAMA,5ª Campinas,4,5.67,6.00,7.90,,,1
+São Simão,SAO SIMAO,6ª Ribeirão Preto,4,8.65,9.50,9.50,Guatapará - A.P.,sim,1
+São Vicente,SAO VICENTE,2ª Santos,7,304.21,9.30,8.80,Santos - A.P.,sim,1
+Sarapuí,SARAPUI,4ª Sorocaba,10,5.43,9.20,9.50,Iperó - A.P.,sim,1
+Sarutaiá,SARUTAIA,16ª Itapeva,14,2.34,9.50,9.10,,,1
+Sebastianópolis do Sul,SEBASTIANOPOLIS DO SUL,8ª São José do Rio Preto,18,1.86,10.00,10.00,Meridiano - A.P.,sim,1
+Serra Azul,SERRA AZUL,6ª Ribeirão Preto,4,8.61,9.10,10.00,Jardinópolis - A.P.,sim,1
+Serra Negra,SERRA NEGRA,5ª Campinas,9,20.86,9.20,9.40,Paulínia - A.P.,sim,1
+Serrana,SERRANA,6ª Ribeirão Preto,4,36.20,8.00,9.40,Sales Oliveira - A.P.,sim,1
+Sertãozinho,SERTAOZINHO,6ª Ribeirão Preto,9,117.88,9.10,10.00,Jardinópolis - A.P.,sim,1
+Sete Barras,SETE BARRAS,2Aª Registro,11,5.14,9.50,9.60,Araçariguama - A.P.,sim,1
+Severínia,SEVERINIA,13ª Barretos,15,9.80,7.60,9.80,Catanduva - A.P.,sim,1
+Silveiras,SILVEIRAS,3ª São José dos Campos,2,2.31,9.60,9.60,,,1
+Socorro,SOCORRO,5ª Campinas,9,20.40,8.80,8.70,,,1
+Sorocaba,SOROCABA,4ª Sorocaba,10,832.32,9.20,9.50,Iperó - A.P.,sim,1
+Sud Mennucci,SUD MENNUCCI,9ª Araçatuba,19,4.57,7.20,9.60,,,1
+Sumaré,SUMARE,5ª Campinas,5,260.85,9.20,9.40,Paulínia - A.P.,sim,1
+Suzanápolis,SUZANAPOLIS,9ª Araçatuba,18,1.88,7.20,7.20,,,1
+Suzano,SUZANO,1ª Grande SP,6,284.55,10.00,10.00,Jambeiro - A.P.,sim,1
+Tabapuã,TABAPUA,8ª São José do Rio Preto,15,7.46,9.80,9.80,Catanduva - A.P.,sim,1
+Tabatinga,TABATINGA,12ª Central,13,9.54,9.80,9.80,Catanduva - A.P.,sim,1
+Taboão da Serra,TABOAO DA SERRA,1ª Grande SP,6,256.78,9.50,9.50,Caieiras - A.P.,sim,1
+Taciba,TACIBA,10ª Presidente Prudente,22,3.74,7.80,7.80,,,1
+Taguaí,TAGUAI,16ª Itapeva,14,8.29,7.70,7.90,,,1
+Taiaçu,TAIACU,13ª Barretos,15,3.75,7.40,8.00,,,1
+Taiúva,TAIUVA,13ª Barretos,15,3.75,8.00,9.50,,,1
+Tambaú,TAMBAU,5ª Campinas,4,13.84,7.20,9.80,Casa Branca - A.P.,sim,1
+Tanabi,TANABI,8ª São José do Rio Preto,15,16.63,10.00,10.00,Onda Verde - A.P.,sim,1
+Tapiraí,TAPIRAI,4ª Sorocaba,11,4.02,8.50,8.50,,,1
+Tapiratiba,TAPIRATIBA,5ª Campinas,4,7.27,8.80,9.80,Tapiratiba - A.P.,,1
+Taquaral,TAQUARAL,6ª Ribeirão Preto,9,1.77,7.30,8.00,,,1
+Taquaritinga,TAQUARITINGA,12ª Central,16,40.76,5.40,7.80,,,1
+Taquarituba,TAQUARITUBA,16ª Itapeva,14,14.64,4.40,3.40,,,1
+Taquarivaí,TAQUARIVAI,16ª Itapeva,14,2.52,8.30,8.40,,,1
+Tarabai,TARABAI,10ª Presidente Prudente,22,4.29,9.10,7.80,Pirapozinho - A.P.,sim,1
+Tarumã,TARUMA,11ª Marília,17,10.35,9.50,8.90,Quatá - A.P.,sim,1
+Tatuí,TATUI,4ª Sorocaba,10,112.61,9.80,9.10,Cesário Lange - A.P.,sim,1
+Taubaté,TAUBATE,3ª São José dos Campos,2,285.29,9.80,9.60,Tremembé - A.P.,sim,1
+Tejupá,TEJUPA,16ª Itapeva,14,2.05,7.10,7.90,,,1
+Teodoro Sampaio,TEODORO SAMPAIO,10ª Presidente Prudente,22,13.37,6.10,4.80,,,1
+Terra Roxa,TERRA ROXA,13ª Barretos,12,5.38,9.20,8.70,Barretos - A.P.,sim,1
+Tietê,TIETE,4ª Sorocaba,10,28.13,9.20,8.00,Rio das Pedras - A.P.,sim,1
+Timburi,TIMBURI,11ª Marília,14,1.33,9.50,9.50,,,1
+Torre de Pedra,TORRE DE PEDRA,4ª Sorocaba,10,1.19,9.80,9.10,Cesário Lange - A.P.,sim,1
+Torrinha,TORRINHA,5ª Campinas,13,5.74,9.00,10.00,São Carlos - A.P.,sim,1
+Trabiju,TRABIJU,12ª Central,13,1.12,8.10,10.00,São Carlos - A.P.,sim,1
+Tremembé,TREMEMBE,3ª São José dos Campos,2,35.42,9.80,9.60,Tremembé - A.P.,,1
+Três Fronteiras,TRES FRONTEIRAS,8ª São José do Rio Preto,18,4.47,7.80,7.20,,,1
+Tuiuti,TUIUTI,5ª Campinas,5,2.31,8.80,7.50,,,1
+Tupã,TUPA,11ª Marília,20,49.69,8.70,8.90,Quatá - A.P.,sim,1
+Tupi Paulista,TUPI PAULISTA,10ª Presidente Prudente,20,8.88,8.50,9.50,,,1
+Turiúba,TURIUBA,9ª Araçatuba,19,1.06,8.60,9.00,,,1
+Turmalina,TURMALINA,8ª São José do Rio Preto,15,0.88,8.70,7.60,,,1
+Ubarana,UBARANA,8ª São José do Rio Preto,19,3.61,10.00,10.00,Onda Verde - A.P.,sim,1
+Ubatuba,UBATUBA,3ª São José dos Campos,3,72.72,10.00,10.00,Jambeiro - A.P.,sim,1
+Ubirajara,UBIRAJARA,7ª Bauru,17,2.94,9.60,8.90,Piratininga - A.P.,sim,1
+Uchoa,UCHOA,8ª São José do Rio Preto,15,6.96,10.00,10.00,Onda Verde - A.P.,sim,1
+União Paulista,UNIAO PAULISTA,8ª São José do Rio Preto,19,0.92,5.30,10.00,Meridiano - A.P.,sim,1
+Urânia,URANIA,8ª São José do Rio Preto,15,5.50,7.40,7.80,,,1
+Uru,URU,7ª Bauru,16,0.84,9.80,9.80,Catanduva - A.P.,sim,1
+Urupês,URUPES,8ª São José do Rio Preto,16,9.17,9.80,9.80,Catanduva - A.P.,sim,1
+Valentim Gentil,VALENTIM GENTIL,8ª São José do Rio Preto,15,9.41,9.00,8.00,,,1
+Valinhos,VALINHOS,5ª Campinas,5,114.84,9.20,9.40,Paulínia - A.P.,sim,1
+Valparaíso,VALPARAISO,9ª Araçatuba,19,16.80,8.60,8.70,,,1
+Vargem,VARGEM,5ª Campinas,5,4.89,9.20,9.40,Paulínia - A.P.,sim,1
+Vargem Grande do Sul,VARGEM GRANDE DO SUL,5ª Campinas,4,31.54,8.30,7.30,,,1
+Vargem Grande Paulista,VARGEM GRANDE PAULISTA,1ª Grande SP,10,41.42,9.40,9.20,Itapevi - A.P.,sim,1
+Várzea Paulista,VARZEA PAULISTA,5ª Campinas,5,107.38,9.50,9.50,Caieiras - A.P.,sim,1
+Vera Cruz,VERA CRUZ,11ª Marília,20,6.35,9.50,9.80,Marília - A.P.,sim,1
+Vinhedo,VINHEDO,5ª Campinas,5,62.46,9.20,9.40,Paulínia - A.P.,sim,1
+Viradouro,VIRADOURO,13ª Barretos,12,12.04,9.30,9.30,,,1
+Vista Alegre do Alto,VISTA ALEGRE DO ALTO,13ª Barretos,15,5.54,9.10,7.60,,,1
+Vitória Brasil,VITORIA BRASIL,8ª São José do Rio Preto,15,1.08,8.70,8.70,,,1
+Votorantim,VOTORANTIM,4ª Sorocaba,10,117.43,6.70,5.10,,,1
+Votuporanga,VOTUPORANGA,8ª São José do Rio Preto,15,78.16,10.00,10.00,Meridiano - A.P.,sim,1
+Zacarias,ZACARIAS,8ª São José do Rio Preto,19,3.10,8.59,8.61,,,2

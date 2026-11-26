@@ -1,0 +1,16 @@
+campo,codigo_sinisa,descricao,unidade
+cobertura_coleta_pct,IRS0001,Cobertura da população total com coleta de resíduos sólidos domiciliares,Percentual
+cobertura_coleta_seletiva_pct,IRS0005,Cobertura da população total com coleta seletiva de resíduos sólidos domiciliares,Percentual
+desempenho_coleta_seletiva_pct,IRS3001,Desempenho da coleta seletiva,Percentual
+disposicao_inadequada_pct,IRS3002,Disposição final inadequada de resíduos sólidos urbanos,Percentual
+recuperacao_total_pct,IRS3010,Recuperação de resíduos recicláveis secos e orgânicos em relação à quantidade total coletada,Percentual
+recuperacao_secos_pct,IRS3011,Recuperação de resíduos recicláveis secos em relação à quantidade total coletada,Percentual
+recuperacao_organicos_pct,IRS3012,Recuperação de resíduos recicláveis orgânicos em relação à quantidade total coletada,Percentual
+massa_per_capita_kg_hab_dia,IRS1004,Massa média per capita de resíduos sólidos urbanos coletados,Kg/hab.dia
+massa_seletiva_kg_hab_ano,IRS1007,Massa média per capita de resíduos sólidos domiciliares coletados na coleta seletiva,Kg/hab.ano
+pevs_por_mil_hab,IRS1003,Quantidade média de pontos e locais de entrega voluntária de resíduos recicláveis por mil habitantes totais,Unidade / 1.000 habitantes 
+catadores_organizados_por_mil_hab,IFR0005,Catadores organizados no serviço de tratamento de resíduos sólidos recicláveis secos,Catadores/1.000 habitantes
+recup_papel_pct,IRS3006,Participação da recuperação de papeis ou papelão nos materiais recicláveis secos recuperados,Percentual
+recup_plastico_pct,IRS3007,Participação da recuperação de plásticos nos materiais recicláveis secos recuperados,Percentual
+recup_metal_pct,IRS3008,Participação da recuperação de metais nos materiais recicláveis secos recuperados,Percentual
+recup_vidro_pct,IRS3009,Participação da recuperação de vidros nos materiais recicláveis secos recuperados,Percentual

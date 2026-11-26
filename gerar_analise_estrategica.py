@@ -40,15 +40,24 @@ n_municipios_ra = con.sql("""
 """).fetchall()
 n_municipios_ra = dict(n_municipios_ra)
 
+# ATENCAO: ordenar pelo valor ARREDONDADO embaralha a tabela. Aracatuba (6,3721) e
+# Presidente Prudente (6,3962) viram 6,4 as duas; o empate caia na ordem original e
+# punha Presidente Prudente como 3o deserto, contradizendo a legenda logo abaixo.
+# Mesmo caso em Ribeirao Preto (20,96) x Sao Jose dos Campos (21,00). A chave e o
+# valor cheio; o arredondado existe so para exibir.
 por_ra_norm = sorted(
-    [(ra, n, n_municipios_ra.get(ra, 1), round(n / n_municipios_ra.get(ra, 1), 1)) for ra, n in por_ra],
-    key=lambda x: x[3]
+    [(ra, n, n_municipios_ra.get(ra, 1),
+      round(n / n_municipios_ra.get(ra, 1), 1),
+      n / n_municipios_ra.get(ra, 1)) for ra, n in por_ra],
+    key=lambda x: x[4]
 )
 
 # cobertura territorial e índice de maturidade vêm do módulo compartilhado, para a
 # análise nunca divergir do mapa publicado
 import maturidade as _mat
 from enriquece import chave as _chave
+from enriquece import chave as _chave_ra
+import ampliacao_numeros as AMP
 
 _A = _mat.apura(con)
 _malha = {f['properties']['municipio_norm'] for f in _A['geojson_mun']['features']}
@@ -91,8 +100,50 @@ por_categoria = con.sql(f"""
     SELECT categoria_circular, count(*) n FROM u GROUP BY 1 ORDER BY 2 DESC
 """).fetchall()
 
+def num(v, casas=1):
+    """Decimal com virgula, isolado. Nunca encadear .replace na frase inteira:
+    isso troca tambem o ponto final e o separador de milhar."""
+    return f'{v:.{casas}f}'.replace('.', ',')
+
+
 PCT_GSP = f'{100 * por_ra[0][1] / total_geral:.0f}'
-RAZAO = f'{por_ra_norm[-1][3] / por_ra_norm[0][3]:.0f}'
+
+# RSU por RA, da CETESB. Escrito a mao, este paragrafo trazia "13.345 t/dia, 32,5%";
+# o medido e mais que o dobro da fatia. Numero de fonte externa tambem se apura.
+import collections as _coll
+_ra_mun = {_chave_ra(_r['municipio']): _r['regiao_administrativa']
+           for _r in __import__('csv').DictReader(open('municipios_regiao_administrativa.csv', encoding='utf-8'))}
+_pop_mun = {}
+for _r in __import__('csv').DictReader(open('contexto_municipios.csv', encoding='utf-8')):
+    try:
+        _pop_mun[_chave_ra(_r['municipio'])] = float(_r['populacao'])
+    except (ValueError, KeyError):
+        pass
+_rsu_ra, _pop_ra, _rsu_total = _coll.Counter(), _coll.Counter(), 0.0
+for _r in __import__('csv').DictReader(open('cetesb_rsu_iqr.csv', encoding='utf-8')):
+    _k = _chave_ra(_r['municipio'])
+    _v = float(_r['rsu_t_dia'] or 0)
+    _rsu_total += _v
+    if _k in _ra_mun:
+        _rsu_ra[_ra_mun[_k]] += _v
+        if _k in _pop_mun:
+            _pop_ra[_ra_mun[_k]] += _pop_mun[_k]
+_GSP = '1ª Grande SP'
+RSU_GSP = f'{_rsu_ra[_GSP]:,.0f}'.replace(',', '.')
+RSU_TOTAL = f'{_rsu_total:,.0f}'.replace(',', '.')
+PCT_RSU_GSP = f'{100 * _rsu_ra[_GSP] / _rsu_total:.1f}'.replace('.', ',')
+RSU_PC_GSP = f'{1000 * _rsu_ra[_GSP] / _pop_ra[_GSP]:.2f}'.replace('.', ',')
+RAZAO = f'{por_ra_norm[-1][4] / por_ra_norm[0][4]:.0f}'
+
+# Os tres desertos saem da propria ordenacao por densidade, nao de nomes fixos:
+# a atualizacao da base de jun->set/2026 trocou a ordem entre os dois primeiros.
+def _curto(ra):
+    # tira o ordinal da RA ('16a Itapeva' -> 'Itapeva') para citar na prosa
+    return ra.split(' ', 1)[1] if ' ' in ra else ra
+
+
+DESERTOS = [_curto(x[0]) for x in por_ra_norm[:3]]
+DESERTOS_TXT = f'{DESERTOS[0]}, {DESERTOS[1]} e {DESERTOS[2]}'
 
 ss = getSampleStyleSheet()
 h1 = ParagraphStyle('h1', parent=ss['Heading1'], textColor=VERDE, fontSize=14, spaceBefore=16, spaceAfter=6)
@@ -119,7 +170,7 @@ def SP_(h=8): story.append(Spacer(1, h))
 
 P('Análise Estratégica', titulo)
 P('Mapa de Economia Circular — Estado de SP', sub)
-P('Itens 10 e 11 do Escopo de Construção · Revolução Circular, Geração 2027 (GD 1) · 27/09/2026', sub)
+P('Itens 10 e 11 do Escopo de Construção · Revolução Circular, Geração 2027 (GD 1) · emitido em 06/07/2026, revisado em 21/11/2026', sub)
 SP_(4)
 story.append(HRFlowable(width='100%', thickness=2, color=VERDE_MED, spaceAfter=10))
 
@@ -131,18 +182,52 @@ P('Este documento aplica a análise estratégica prevista no escopo formal do pr
   '(via CNPJ da Receita Federal) e usinas de energia por biogás/biomassa (via ANEEL). '
   f'Ao todo, <b>{total_geral_fmt} iniciativas</b> foram identificadas e georreferenciadas.')
 
-P('Revisão de setembro/2026: o que mudou desde a primeira versão', h1)
-P('Esta análise foi emitida pela primeira vez em 06/07/2026 sobre 8.958 iniciativas. Na ocasião, '
-  '17% dos endereços da base não haviam sido localizados no mapa, porque o OpenStreetMap mapeia '
-  'mal as ruas de cidades pequenas — e essa falha se concentrava no interior, justamente nas '
-  'regiões apontadas como mais carentes. Uma segunda rodada de localização, pelo CEP, recuperou '
-  f'1.785 endereços, e a base analisada passou a ter <b>{total_geral_fmt} iniciativas</b>.')
-P('<b>As conclusões mudaram de intensidade e de ordem, não de natureza.</b> Itapeva, que figurava '
-  'como a região mais carente, era também a que mais perdia dados; com a base completa, a posição '
-  'passa a ser de Registro. A distância entre a região mais concentrada e a mais carente, antes '
-  'estimada em cerca de 40 vezes, é de 33 vezes. As três regiões identificadas como desertos '
-  'circulares continuam sendo as mesmas.', ParagraphStyle('rev', parent=corpo, backColor=AMBAR_CLARO,
+P('Revisões: o que mudou desde a primeira versão', h1)
+P('Esta análise foi emitida pela primeira vez em 06/07/2026 sobre 8.958 iniciativas e revisada '
+  'duas vezes. Em <b>setembro/2026</b>, porque 17% dos endereços não haviam sido localizados no '
+  'mapa — o OpenStreetMap mapeia mal as ruas de cidades pequenas, e a falha se concentrava no '
+  'interior (19,3% fora da Grande SP e de Santos, contra 13,0% na Grande SP), embora não '
+  'exatamente nas regiões mais carentes: Itapeva, o deserto nº 1, teve a pior taxa do estado '
+  '(26,8%), mas Registro, outro dos três, teve a menor (2,8%). Uma segunda rodada de '
+  'localização, pelo CEP, fechou essa lacuna.')
+P('Em <b>novembro/2026</b>, por um motivo mais sério: a extração da base do CNPJ descartava '
+  'linha malformada em silêncio (<i>ignore_errors</i> no leitor de CSV) e perdia <b>32% dos '
+  'estabelecimentos</b>. A perda era enviesada por idade do cadastro — cerca de 90% de captura '
+  'nos registros recentes (90% dos abertos de 2022 em diante) contra cerca de 29% nos anteriores '
+  'a 2018 — mas <b>não</b> por região, por '
+  'tamanho de município nem por IDH. A base foi reconstruída com a edição de 14/09/2026 e um '
+  f'leitor que registra as rejeições, e passou a ter <b>{total_geral_fmt} iniciativas</b>.')
+P('<b>As conclusões mudaram de intensidade, não de natureza.</b> O ranking de carência regional é '
+  'o mesmo (apenas os dois primeiros colocados trocaram de posição entre si), as três regiões '
+  'identificadas como desertos circulares continuam sendo as mesmas, e o achado de que a presença '
+  'de infraestrutura segue a escala e não a renda ficou mais forte. O que mudou foram os valores '
+  f'absolutos: a distância entre a região mais concentrada e a mais carente, antes estimada em '
+  f'cerca de 40 vezes e depois em 33, é de {RAZAO} vezes.',
+  ParagraphStyle('rev', parent=corpo, backColor=AMBAR_CLARO,
   borderPadding=(8, 10, 8, 10), spaceBefore=4, spaceAfter=12))
+
+P('Revisão de novembro/2026: o resíduo entra na conta', h1)
+P('Até aqui esta análise media <b>onde existe empresa</b>. As três fontes liberadas depois do '
+  'período eleitoral — Inventário da CETESB, SINISA e SINIR — medem <b>quanto resíduo existe e o '
+  'que acontece com ele</b>, e isso muda o peso de algumas conclusões.')
+P('<b>O estado recupera 0,5% do resíduo que coleta</b> (mediana municipal; a média é 2,8%). '
+  'São 41.017 t/dia de resíduo urbano, das quais 11.553 só na capital. Ou seja: o problema '
+  'identificado nesta análise como ausência de infraestrutura tem, do outro lado, uma massa '
+  'que quase inteira não volta para a cadeia.', ParagraphStyle('rev2', parent=corpo,
+  backColor=AMBAR_CLARO, borderPadding=(8, 10, 8, 10), spaceBefore=4, spaceAfter=12))
+P('<b>337 municípios (52,2%) mandam o resíduo para fora do próprio território.</b> Esse número '
+  'sustenta diretamente a recomendação de arranjo intermunicipal que esta análise já fazia a '
+  'partir do achado de escala: a dependência entre municípios não é hipótese, é o arranjo que '
+  'já existe — só que sem desenho e sem contrapartida para quem recebe.', item)
+P('<b>535 municípios (82,9%) não têm nenhuma organização de catadores cadastrada no SINIR.</b> '
+  'São 212 organizações em 110 municípios, com 6.503 associados. A inclusão de catadores que a '
+  'Política Nacional de Resíduos Sólidos exige não tem, na maior parte do estado, agente '
+  'organizado para acontecer.', item)
+P('<b>A dependência de aterro de terceiros concentra risco.</b> Sete municípios dispõem fora de '
+  'São Paulo — Andradina e Mirandópolis em Três Lagoas (MS), Aramina e Igarapava em Uberaba (MG), '
+  'Arapeí e Bananal em Barra Mansa (RJ) e Ribeira em Rio Negrinho (SC) — e por isso não entram no '
+  'enquadramento de qualidade da CETESB, que só avalia aterro paulista. Outros três ficam sem '
+  'nota em 2025 por outro motivo, dispondo dentro do estado.', item)
 
 P('Panorama geral', h1)
 P(f'A base cobre <b>{COBERTOS} de {N_MUN} municípios ({PCT_COB}%)</b> do estado de São Paulo com '
@@ -163,9 +248,9 @@ P('A tabela abaixo usa um indicador normalizado — iniciativas por município d
 
 dados_ra = [[Paragraph('Região Administrativa', cel_b), Paragraph('Iniciativas', cel_b),
              Paragraph('Municípios', cel_b), Paragraph('Iniciativas/Município', cel_b)]]
-for ra, n, nm, norm in por_ra_norm:
+for ra, n, nm, norm, _cheio in por_ra_norm:
     dados_ra.append([Paragraph(ra, cel), Paragraph(f'{n:,}'.replace(',', '.'), cel),
-                      Paragraph(str(nm), cel), Paragraph(str(norm), cel)])
+                      Paragraph(str(nm), cel), Paragraph(num(norm), cel)])
 tbl_ra = Table(dados_ra, colWidths=[6.5*cm, 3*cm, 3*cm, 4*cm], repeatRows=1)
 tbl_ra.setStyle(TableStyle([
     ('BACKGROUND', (0, 0), (-1, 0), VERDE_MED),
@@ -178,21 +263,24 @@ tbl_ra.setStyle(TableStyle([
 ]))
 story.append(tbl_ra)
 SP_(6)
-P('<b>Em vermelho</b>: as 3 regiões com menor densidade de iniciativas por município — '
-  'Registro, Itapeva e Araçatuba. Registro (Vale do Ribeira) é historicamente a região mais pobre '
-  'e menos industrializada do estado, o que confere credibilidade ao achado. '
+P(f'<b>Em vermelho</b>: as 3 regiões com menor densidade de iniciativas por município — '
+  f'{DESERTOS_TXT}. Itapeva e Registro (Vale do Ribeira) são as duas Regiões Administrativas de '
+  'menor IDHM do estado — Itapeva à frente, com 0,695 contra 0,703 de Registro, ambas bem abaixo '
+  'dos 0,733 da terceira colocada —, o que confere credibilidade ao achado. '
   f'<b>Em verde</b>: a Grande SP, com {RAZAO} vezes mais iniciativas por município que a '
   f'{por_ra_norm[0][0]}, a menos densa do estado.')
 
 P('Lacunas na cadeia circular', h1)
 P('Classificando as iniciativas nas 6 categorias circulares previstas pela ISO 59000 (item 4 '
-  'do escopo), surge um desequilíbrio estrutural importante:')
+  'do escopo) — mais "Tratamento/disposição", que não é uma delas e é mantido à parte por ser '
+  'gestão linear de resíduos, conforme as limitações —, surge um desequilíbrio estrutural '
+  'importante:')
 dados_cat = [[Paragraph('Categoria circular', cel_b), Paragraph('Iniciativas', cel_b), Paragraph('%', cel_b)]]
 categorias_todas = ['Reciclagem', 'Valorização energética', 'Tratamento/disposição', 'Bioeconomia', 'Reuso', 'Remanufatura', 'Logística reversa']
 por_categoria_dict = dict(por_categoria)
 for cat in categorias_todas:
     n = por_categoria_dict.get(cat, 0)
-    pct = f'{100*n/total_geral:.1f}%' if n else '—'
+    pct = num(100*n/total_geral) + '%' if n else '—'
     dados_cat.append([Paragraph(cat, cel), Paragraph(f'{n:,}'.replace(',', '.') if n else '0', cel), Paragraph(pct, cel)])
 tbl_cat = Table(dados_cat, colWidths=[7*cm, 4*cm, 3*cm])
 tbl_cat.setStyle(TableStyle([
@@ -205,15 +293,16 @@ tbl_cat.setStyle(TableStyle([
 ]))
 story.append(tbl_cat)
 SP_(6)
-P('<b>Reuso, Remanufatura e Logística reversa aparecem zeradas</b> — mas isso é uma limitação '
-  'estrutural do método de coleta atual, não ausência real dessas atividades no estado. A Receita '
-  'Federal classifica empresas por CNAE (atividade econômica), e nenhuma dessas 3 categorias tem '
-  'um CNAE próprio: reuso e remanufatura não são atividades economicamente segregadas no cadastro '
-  'nacional, e logística reversa é uma <i>função</i> prevista na PNRS, não uma atividade-fim, sendo '
-  'exercida por empresas já classificadas em outros CNAEs (varejo, transporte, ou os próprios '
-  'CNAEs de resíduos já mapeados). Fechar essa lacuna exige fontes que capturem <b>iniciativas e '
-  'programas</b>, não apenas empresas registradas — como levantamentos junto a FIESP/CIESP, '
-  'cooperativas de catadores e associações setoriais.')
+P(AMP.paragrafo_correcao())
+P(AMP.paragrafo_resultado())
+P(AMP.paragrafo_criterio())
+P('A lacuna que de fato permanece é outra, e mais estreita: o CNAE identifica a <b>atividade '
+  'econômica da empresa</b>, não a <b>iniciativa ou o programa</b>. Um consórcio intermunicipal de '
+  'resíduos, um programa de logística reversa de uma fabricante ou um projeto de extensão '
+  'universitária não têm CNPJ próprio e continuam invisíveis a esta fonte. Fechar isso exige '
+  'levantamento primário — FIESP/CIESP, associações setoriais, cooperativas e, para a academia, o '
+  'Diretório de Grupos de Pesquisa do CNPq.')
+P(AMP.paragrafo_exclusao())
 
 P('Insights estratégicos', h1)
 P('— O <b>interior do estado concentra a quase totalidade da capacidade de Valorização '
@@ -223,8 +312,10 @@ P('— O <b>interior do estado concentra a quase totalidade da capacidade de Val
 grande_sp_fmt = f'{por_ra[0][1]:,}'.replace(',', '.')
 P(f'— A <b>Região Metropolitana (Grande SP) concentra {PCT_GSP}% de toda a base</b> '
   f'({grande_sp_fmt} de {total_geral_fmt} iniciativas), mas é justamente onde a lacuna de logística '
-  'reversa (não capturada) provavelmente mais dói: é a região com maior geração de resíduos '
-  'eletroeletrônicos e de embalagens per capita do estado.', item)
+  f'reversa (não capturada) provavelmente mais dói: é a região de maior geração de resíduo urbano '
+  f'do estado — {RSU_GSP} das {RSU_TOTAL} t/dia medidas pela CETESB, {PCT_RSU_GSP}% do total — e '
+  f'também a de maior geração por habitante ({RSU_PC_GSP} kg/hab.dia). Qual é a fatia de '
+  'eletroeletrônicos e de embalagens nesse volume, nenhuma das fontes abertas usadas aqui mede.', item)
 P('— As <b>3 categorias com zero cobertura</b> (Reuso, Remanufatura, Logística reversa) '
   'representam, ao mesmo tempo, a maior lacuna de dado e a maior oportunidade de diagnóstico '
   'futuro — nenhuma política pública pode ser desenhada para o que não está medido.', item)
@@ -235,15 +326,19 @@ P('— <b>O vazio está dentro das regiões, não entre elas.</b> Todas as 16 Re
   'é a distância até ela dentro da própria região.', item)
 P('— <b>O que determina a presença de infraestrutura é a escala, não a renda.</b> Cruzando com os '
   'dados do IBGE e do Atlas do Desenvolvimento Humano, a presença de serviços acompanha o tamanho '
-  f'da população (correlação de {R_POP}) muito mais de perto do que o IDH ({R_IDHM}). A população '
+  f'da população (correlação de {R_POP} com o logaritmo da população, que é a forma de medir numa '
+  f'grandeza tão assimétrica) muito mais de perto do que o IDH ({R_IDHM}). A população '
   f'mediana salta de {POP0} habitantes nos municípios sem nenhum serviço para {POP4} nos que têm '
   f'os quatro, enquanto o IDH médio quase não se move. Isso desloca a recomendação: um município '
   'de 4 mil habitantes não sustenta aterro licenciado nem usina de triagem por mais renda que '
   'tenha, e a resposta passa por <b>consórcios intermunicipais, transbordo e escala '
   'compartilhada</b> em vez de instalação nova em cada município.', item)
-P('— <b>Registro, Itapeva e Araçatuba</b> são candidatas naturais a receber incentivo/fomento '
+# O RAZAO e o gap da PIOR colocada; a 3a tem gap menor. Citar "o gap de N vezes"
+# para as tres atribui a todas o numero da primeira.
+_gaps = [f'{_curto(_x[0])} {f"{por_ra_norm[-1][4]/_x[4]:.0f}"}×' for _x in por_ra_norm[:3]]
+P(f'— <b>{DESERTOS_TXT}</b> são candidatas naturais a receber incentivo/fomento '
   'público direcionado (item "apoio à formulação de políticas públicas" do escopo), dado o gap '
-  f'de {RAZAO} vezes frente à Grande SP.', item)
+  f'frente à Grande SP: {", ".join(_gaps)}.', item)
 
 story.append(PageBreak())
 P('Indicadores e KPIs (item 11 do escopo)', h1)
@@ -252,10 +347,10 @@ kpi_dados = [
     [Paragraph('Nº de iniciativas mapeadas', cel), Paragraph(f'{total_geral:,}'.replace(',', '.'), cel)],
     [Paragraph('Cobertura territorial (municípios com ao menos 1 iniciativa)', cel),
      Paragraph(f'{PCT_COB}% ({COBERTOS} de {N_MUN})', cel)],
-    [Paragraph('% categoria Reciclagem', cel), Paragraph(f'{100*por_categoria_dict.get("Reciclagem",0)/total_geral:.1f}%', cel)],
-    [Paragraph('% categoria Valorização energética', cel), Paragraph(f'{100*por_categoria_dict.get("Valorização energética",0)/total_geral:.1f}%', cel)],
+    [Paragraph('% categoria Reciclagem', cel), Paragraph(num(100*por_categoria_dict.get("Reciclagem",0)/total_geral) + '%', cel)],
+    [Paragraph('% categoria Valorização energética', cel), Paragraph(num(100*por_categoria_dict.get("Valorização energética",0)/total_geral) + '%', cel)],
     [Paragraph('RA mais concentrada', cel), Paragraph(f'{por_ra[0][0]} ({por_ra[0][1]:,} iniciativas)'.replace(',', '.'), cel)],
-    [Paragraph('RA menos densa (por município)', cel), Paragraph(f'{por_ra_norm[0][0]} ({por_ra_norm[0][3]}/município)', cel)],
+    [Paragraph('RA menos densa (por município)', cel), Paragraph(f'{por_ra_norm[0][0]} ({num(por_ra_norm[0][4])}/município)', cel)],
     [Paragraph('Maturidade média de infraestrutura (municipal)', cel),
      Paragraph(f'{MEDIA_MAT} de 4 serviços', cel)],
     [Paragraph('Municípios com a cadeia completa', cel),
@@ -274,20 +369,31 @@ tbl_kpi.setStyle(TableStyle([
 story.append(tbl_kpi)
 
 P('Limitações metodológicas', h1)
-P('— <b>Fonte única por setor</b>: resíduos sólidos vem só de CNPJ ativo (Receita Federal); '
-  'energia só de usinas outorgadas (ANEEL). Nenhuma iniciativa pública, de ONG, cooperativa '
-  'informal ou acadêmica está representada ainda (item 6 do escopo pede essas fontes).', item)
-P('— <b>Apagão eleitoral</b>: CETESB, SNIS e o cadastro de cooperativas de catadores (SINIR) '
-  'estão indisponíveis até 25/10/2026 por força do período de defeso eleitoral '
-  '(Lei 9.504/1997, art. 73 VI "b"). Essas 3 fontes ficam pendentes até lá.', item)
+P('— <b>Três naturezas de dado, três graus de confiança</b>: a CETESB é fiscalização (vistoria no '
+  'aterro) e é o dado mais firme; o SINISA é declaração do município e erra — em 139 municípios '
+  '(21,6%) a massa declarada diverge mais de 2× da medida pela CETESB; o SINIR é declaração da '
+  'própria cooperativa, com 12 das 212 informando quilo como tonelada. Cada número deste '
+  'documento diz de onde vem.', item)
+P('— <b>Disposição inadequada do SINISA não foi usada</b>: em 33 municípios ela marca 50% ou mais '
+  'enquanto a CETESB dá ao mesmo aterro nota 8,0 ou mais. A hipótese de serem municípios que '
+  'dispõem fora do território foi testada e não explica a divergência. Sem explicação, o '
+  'indicador ficou fora do mapa e das conclusões.', item)
+P('— <b>Iniciativa pública, ONG e academia</b> seguem sem representação: o SINIR cobre as '
+  'cooperativas de catadores, mas FIESP/CIESP e universidades não publicam dado estruturado '
+  '(item 6 do escopo).', item)
 P('— <b>Maturidade e impacto</b> (ideia/piloto/operação/escala; resíduos evitados, empregos, '
   'receita) não são informações que o cadastro de CNPJ ou o registro da ANEEL contêm — exigem '
   'fonte primária (questionário, contato direto com as iniciativas) fora do escopo de dados '
   'abertos.', item)
-P('— <b>Coleta não é o mesmo que estratégia circular</b>: mantive "Tratamento/disposição" como categoria à parte '
-  'das 6 categorias circulares do escopo, em vez de forçar aterro/descontaminação dentro de '
-  '"Reciclagem" — são gestão linear de resíduos, não estratégia circular, e misturar os dois '
-  'distorceria a leitura.', item)
+P('— <b>Coleta não é o mesmo que estratégia circular</b>: mantive "Tratamento/disposição" como '
+  'categoria à parte das 6 categorias circulares do escopo, em vez de forçar esses CNAEs dentro de '
+  '"Reciclagem" — são gestão linear de resíduos. São 540 iniciativas: coleta de resíduos '
+  '<i>perigosos</i> (3812-2/00, 214), tratamento e disposição de não-perigosos (3821-1/00, 196), '
+  'descontaminação (3900-5/00, 66) e tratamento e disposição de perigosos (3822-0/00, 64). '
+  '<b>A coleta de resíduos não-perigosos, porém, ficou em "Reciclagem"</b>: o CNAE 3811-4/00 '
+  '(5.893 estabelecimentos) responde por 40% dessa categoria, porque alimenta a cadeia de '
+  'reciclagem. Ou seja, "Reciclagem" aqui é a cadeia de recuperação inteira, não só a '
+  'transformação final.', item)
 
 SP_(14)
 story.append(HRFlowable(width='100%', thickness=0.5, color=colors.HexColor('#CCCCCC'), spaceAfter=6))

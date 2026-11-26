@@ -7,6 +7,7 @@ app vira só trocar filtro e cor — nenhum dado é recarregado, e por isso a
 navegação entre temas é instantânea.
 """
 import json
+import os
 
 import duckdb
 
@@ -15,6 +16,7 @@ from maturidade import apura, ELEMENTOS
 
 T_RES = "read_csv('empresas_sp_circular_enriquecido.csv', header=true, all_varchar=true)"
 T_EN = "read_csv('energia_biomassa_biogas_enriquecido.csv', header=true, all_varchar=true)"
+T_AMP = "read_csv('empresas_sp_ampliacao_enriquecido.csv', header=true, all_varchar=true)"
 
 # ---- Mapa 2: as 5 camadas de tratamento pedidas na reunião ----
 CAMADAS = {
@@ -29,6 +31,23 @@ CAMADAS = {
         'cor': '#00897B',
         'cnaes': ('3831901', '3831999', '3832700', '3839499'),
         'desc': 'Recuperação de materiais para retorno à cadeia produtiva',
+    },
+    # Ampliação de 21/11/2026. Estas duas camadas ENTRAM no mapa principal porque
+    # são infraestrutura da cadeia de resíduo: a logística reversa é o elo que faz
+    # o material voltar, e a remanufatura é o destino industrial dele. Reuso e
+    # reparo, que são sobre o produto em uso e não sobre o resíduo, ficam em tema
+    # próprio — ver REUSO_GRUPOS.
+    'logistica_reversa': {
+        'nome': 'Logística reversa',
+        'cor': '#C2185B',
+        'cnaes': ('4687701', '4687702', '4687703'),
+        'desc': 'Atacado de resíduos e sucatas — o elo de retorno à indústria',
+    },
+    'remanufatura': {
+        'nome': 'Remanufatura',
+        'cor': '#F9A825',
+        'cnaes': ('2212900', '2722802', '2950600', '3313902'),
+        'desc': 'Pneus, baterias e motores recondicionados (setores da PNRS)',
     },
     'organicos': {
         'nome': 'Orgânicos',
@@ -74,19 +93,81 @@ CICLOS = {
                  'desc': 'Bagaço de cana, resíduos florestais, licor negro, lenha'},
 }
 
-# Categorias circulares da ISO 59000 — item 4 do escopo formal. Estavam no mapa de
-# pontos anterior e se perderam na unificação; as três ausentes ficam na legenda com
-# zero de propósito, porque a ausência É o achado (não têm CNAE próprio na Receita).
+# ---- Mapa 5: reuso e reparo (tema próprio, desligado por padrão) ----
+# São 60 mil estabelecimentos, quatro vezes a base de resíduos inteira. Entram em
+# tema separado por dois motivos: não são infraestrutura de resíduo (não contam no
+# índice de maturidade) e, ligados por padrão, afogariam visualmente todo o resto.
+# Os 11 CNAEs são agrupados em seis baldes legíveis — a lista crua de CNAE não diz
+# nada a quem lê o mapa.
+REUSO_GRUPOS = {
+    'eletro': {'nome': 'Eletroeletrônicos e comunicação', 'cor': '#1565C0',
+               'cnaes': ('9512600', '9521500'),
+               'desc': 'Setor nomeado na PNRS para logística reversa'},
+    'usados': {'nome': 'Comércio de usados e peças recuperadas', 'cor': '#00838F',
+               'cnaes': ('4785799', '4530704', '4541207'),
+               'desc': 'Varejo de artigos usados e de peças de veículos e motos'},
+    'pessoais': {'nome': 'Calçados, bolsas, relógios e jóias', 'cor': '#AD1457',
+                 'cnaes': ('9529101', '9529103', '9529106'),
+                 'desc': 'Reparo de objetos pessoais'},
+    'mobiliario': {'nome': 'Mobiliário', 'cor': '#6D4C41',
+                   'cnaes': ('9529105',), 'desc': 'Reparo de móveis'},
+    'mobilidade': {'nome': 'Bicicletas e não-motorizados', 'cor': '#2E7D32',
+                   'cnaes': ('9529104',), 'desc': 'Reparo de bicicletas'},
+    'outros_reparo': {'nome': 'Outros objetos domésticos', 'cor': '#757575',
+                      'cnaes': ('9529199',), 'desc': 'Reparo não especificado'},
+}
+CNAE_PARA_REUSO = {c: k for k, v in REUSO_GRUPOS.items() for c in v['cnaes']}
+
+# ---------------------------------------------------------------- conferências
+# As agrupações acima existem para a INTERFACE (seis baldes legíveis em vez de 11
+# CNAEs crus; duas camadas novas no tema Tratamento). Elas repetem CNAEs que já
+# estão em cnaes_circulares.py, e repetição sem trava vira divergência: bastaria
+# alguém incluir um CNAE lá e esquecer de agrupá-lo aqui para o ponto existir na
+# base, não pertencer a nenhum grupo e simplesmente nunca aparecer no mapa — sem
+# erro nenhum. As três checagens abaixo transformam isso em falha imediata.
+from cnaes_circulares import (LOGISTICA_REVERSA as _LR, REMANUFATURA as _REMAN,
+                              REUSO as _REUSO)
+
+_na_ui_reuso = {c for v in REUSO_GRUPOS.values() for c in v['cnaes']}
+if _na_ui_reuso != set(_REUSO):
+    raise SystemExit(
+        f'REUSO_GRUPOS não cobre REUSO: sobra {sorted(_na_ui_reuso - set(_REUSO))}, '
+        f'falta {sorted(set(_REUSO) - _na_ui_reuso)}')
+
+_na_ui_lr = set(CAMADAS['logistica_reversa']['cnaes'])
+if _na_ui_lr != set(_LR):
+    raise SystemExit(f'camada logistica_reversa fora de sincronia com LOGISTICA_REVERSA: '
+                     f'{sorted(_na_ui_lr ^ set(_LR))}')
+
+_na_ui_rm = set(CAMADAS['remanufatura']['cnaes'])
+if _na_ui_rm != set(_REMAN):
+    raise SystemExit(f'camada remanufatura fora de sincronia com REMANUFATURA: '
+                     f'{sorted(_na_ui_rm ^ set(_REMAN))}')
+
+# Categorias circulares da ISO 59000 — item 4 do escopo formal.
+#
+# CORREÇÃO DE 21/11/2026. Até esta data as três últimas apareciam em cinza, com
+# zero, e a legenda afirmava que a ausência era o achado — que Reuso, Remanufatura
+# e Logística reversa "não têm CNAE próprio na Receita Federal". Isso está errado.
+# A afirmação foi conferida contra a tabela oficial de CNAEs e as três TÊM código
+# próprio; o que havia era um recorte de 10 CNAEs que cobria só a cadeia de resíduo
+# sólido. As três agora têm cor e contagem reais. Ver cnaes_circulares.py para onde
+# a linha de inclusão foi traçada e por quê.
 CIRCULARES = {
     'Reciclagem': {'nome': 'Reciclagem', 'cor': '#2E7D32'},
     'Valorização energética': {'nome': 'Valorização energética', 'cor': '#F9A825'},
     'Tratamento/disposição': {'nome': 'Tratamento/disposição', 'cor': '#757575'},
     'Bioeconomia': {'nome': 'Bioeconomia', 'cor': '#8D6E63'},
-    'Reuso': {'nome': 'Reuso', 'cor': '#BDBDBD'},
-    'Remanufatura': {'nome': 'Remanufatura', 'cor': '#BDBDBD'},
-    'Logística reversa': {'nome': 'Logística reversa', 'cor': '#BDBDBD'},
+    'Reuso': {'nome': 'Reuso', 'cor': '#5E35B1'},
+    'Remanufatura': {'nome': 'Remanufatura', 'cor': '#C2185B'},
+    'Logística reversa': {'nome': 'Logística reversa', 'cor': '#00838F'},
 }
-SEM_CNAE_PROPRIO = ('Reuso', 'Remanufatura', 'Logística reversa')
+
+# Rótulo curto por CNAE, para o popup. Os 10 de resíduo têm texto próprio, mais
+# curto que a descrição oficial. Os da ampliação vêm de cnaes_circulares.DESCRICAO,
+# que é a MESMA fonte que o filtro de extração lê — assim não há duas listas de
+# CNAE podendo discordar sobre o que cada código é.
+from cnaes_circulares import DESCRICAO as _DESC_OFICIAL, AMPLIACAO as _AMPLIACAO
 
 CNAE_DESC = {
     '3811400': 'Coleta de resíduos não-perigosos', '3812200': 'Coleta de resíduos perigosos',
@@ -95,6 +176,32 @@ CNAE_DESC = {
     '3832700': 'Recuperação de materiais plásticos', '3839401': 'Usinas de compostagem',
     '3839499': 'Recuperação de materiais (outros)', '3900500': 'Descontaminação',
 }
+for _c in sorted(_AMPLIACAO):
+    CNAE_DESC[_c] = _DESC_OFICIAL[_c]
+
+# Campos da EMPRESA que o popup usa (ver enriquece.carrega_cadastro)
+COLS_CAD = ['razao_social', 'tipo_organizacao', 'porte']
+
+
+def props_empresa(d):
+    """Nome exibido + dados da empresa, prontos para o popup.
+
+    A razão social resolve o maior buraco do popup: nome_fantasia está vazio em
+    79% dos estabelecimentos, e até 21/11/2026 esses pontos abriam como
+    "(sem nome fantasia)". A razão social está preenchida em 100% da base.
+
+    `razao` só é gravada quando difere do nome exibido — repetir a mesma string em
+    duas propriedades em 15 mil pontos engorda o GeoJSON sem dizer nada a mais.
+    """
+    fantasia = (d.get('nome_fantasia') or '').strip()
+    razao = (d.get('razao_social') or '').strip()
+    nome = fantasia or razao or '(sem nome)'
+    return {
+        'nome': nome,
+        'razao': razao if razao and razao != nome else '',
+        'tipo': d.get('tipo_organizacao') or '',
+        'porte': d.get('porte') or '',
+    }
 
 
 def carrega(con=None):
@@ -105,7 +212,7 @@ def carrega(con=None):
     feats = []
     cols_res = ['nome_fantasia', 'cnae_principal', 'tipo_logradouro', 'logradouro', 'numero',
                 'bairro', 'municipio', 'latitude', 'longitude', 'geocode_status',
-                'regiao_administrativa', 'categoria_circular']
+                'regiao_administrativa', 'categoria_circular'] + COLS_CAD
     for r in con.sql(f"SELECT {', '.join(cols_res)} FROM {T_RES} "
                      f"WHERE latitude != '' AND longitude != ''").fetchall():
         d = dict(zip(cols_res, r))
@@ -122,7 +229,7 @@ def carrega(con=None):
                 'material': CNAE_PARA_MATERIAL.get(cnae, ''),
                 # compostagem é o único CNAE de resíduos que entra no ciclo biológico
                 'ciclo': 'compostagem' if cnae == '3839401' else '',
-                'nome': d['nome_fantasia'] or '(sem nome fantasia)',
+                **props_empresa(d),
                 'detalhe': CNAE_DESC.get(cnae, ''),
                 'endereco': (f"{d['tipo_logradouro']} {d['logradouro']}, {d['numero']} - "
                              f"{d['bairro']}, {d['municipio']}"),
@@ -156,6 +263,9 @@ def carrega(con=None):
                 'material': '',
                 'ciclo': ciclo,
                 'nome': d['nome'],
+                # a fonte da ANEEL não traz CNPJ, logo não tem natureza jurídica
+                # nem porte; as chaves existem para o popup não precisar testar
+                'razao': '', 'tipo': '', 'porte': '',
                 'detalhe': d['combustivel_detalhe'],
                 'endereco': d['municipio'],
                 'municipio': d['municipio'],
@@ -166,6 +276,64 @@ def carrega(con=None):
                 'proprietario': d['proprietario'] or '',
             },
         })
+
+
+    # ---------- ampliação: reuso, remanufatura e logística reversa ----------
+    # Dois destinos diferentes, de propósito (ver monta_ampliacao.py):
+    #   logística reversa + remanufatura -> entram no `feats`, que vai inline no
+    #       HTML e aparece no tema Tratamento como camada combinável;
+    #   reuso -> vai para `feats_reuso`, gravado em arquivo .geojson separado e
+    #       baixado só quando o usuário abre o tema. São 60 mil pontos: inline
+    #       dobrariam o tamanho da página para quem nunca vai abrir esse tema.
+    feats_reuso = []
+    cols_amp = ['nome_fantasia', 'cnae_principal', 'tipo_logradouro', 'logradouro',
+                'numero', 'bairro', 'municipio', 'latitude', 'longitude',
+                'geocode_status', 'regiao_administrativa', 'categoria_circular',
+                'camada'] + COLS_CAD
+    if os.path.exists('empresas_sp_ampliacao_enriquecido.csv'):
+        for r in con.sql(f"SELECT {', '.join(cols_amp)} FROM {T_AMP} "
+                         f"WHERE latitude != '' AND longitude != ''").fetchall():
+            d = dict(zip(cols_amp, r))
+            cnae = d['cnae_principal']
+            grupo = CNAE_PARA_REUSO.get(cnae, '')
+            comum = {
+                'cnae': cnae,
+                'reuso': grupo,
+                **props_empresa(d),
+                'endereco': (f"{d['tipo_logradouro']} {d['logradouro']}, {d['numero']} - "
+                             f"{d['bairro']}, {d['municipio']}"),
+                'municipio': d['municipio'],
+                'aprox': (d['geocode_status'] or '').startswith('cep'),
+                'ra': d['regiao_administrativa'] or '',
+            }
+            if grupo:
+                # PROPRIEDADES ENXUTAS para os 60 mil pontos de reuso. O arquivo é
+                # baixado pela rede, então cada campo constante repetido 60 mil vezes
+                # custa megabytes de verdade: 'setor', 'circular', 'camada',
+                # 'material', 'ciclo' e 'mw' seriam sempre o mesmo valor, e 'detalhe'
+                # é a descrição do CNAE, que o próprio CNAE já determina — o mapa a
+                # reconstrói no navegador a partir de uma tabela de 28 entradas.
+                # Isso tira cerca de 10 MB do arquivo.
+                props = comum
+            else:
+                props = {
+                    'setor': 'ampliacao',
+                    'circular': d['categoria_circular'] or '',
+                    # no tema Tratamento, só logística reversa e remanufatura têm
+                    # camada; os de reuso ficam de fora e nenhum filtro os pega
+                    'camada': CNAE_PARA_CAMADA.get(cnae, ''),
+                    'material': '',
+                    'ciclo': '',
+                    'detalhe': CNAE_DESC.get(cnae, ''),
+                    'municipio_norm': chave(d['municipio']),
+                    'mw': 0,
+                    **comum,
+                }
+            f = {'type': 'Feature',
+                 'geometry': {'type': 'Point',
+                              'coordinates': [float(d['longitude']), float(d['latitude'])]},
+                 'properties': props}
+            (feats_reuso if grupo else feats).append(f)
 
     # ---------- empresas que NÃO entraram no mapa (sem coordenada) ----------
     # Elas existem na base e a região "vazia" pode ser artefato disso. Em vez de só
@@ -201,23 +369,36 @@ def carrega(con=None):
     conta_material = {k: 0 for k in MATERIAIS}
     conta_ciclo = {k: 0 for k in CICLOS}
     conta_circular = {k: 0 for k in CIRCULARES}
+    conta_reuso = {k: 0 for k in REUSO_GRUPOS}
     mw_ciclo = {k: 0.0 for k in CICLOS}
-    for f in feats:
+    # os dois conjuntos são contados juntos aqui: a legenda de categoria da ISO é a
+    # mesma nos dois temas, e deixar o reuso fora dela traria de volta o "zero de
+    # propósito" que esta versão corrige
+    # os pontos de reuso vêm com propriedades enxutas e não têm camada/material/
+    # ciclo/circular; por isso tudo aqui é .get(), não indexação
+    for f in feats + feats_reuso:
         p = f['properties']
-        if p['camada']:
+        if p.get('camada'):
             conta_camada[p['camada']] += 1
-        if p['material']:
+        if p.get('material'):
             conta_material[p['material']] += 1
-        if p['ciclo']:
+        if p.get('ciclo'):
             conta_ciclo[p['ciclo']] += 1
-            mw_ciclo[p['ciclo']] += p['mw']
-        if p['circular'] in conta_circular:
+            mw_ciclo[p['ciclo']] += p.get('mw', 0)
+        if p.get('circular') in conta_circular:
             conta_circular[p['circular']] += 1
+        elif p.get('reuso'):
+            # reuso não carrega a categoria da ISO: ela é constante e vem do grupo
+            conta_circular['Reuso'] += 1
+        if p.get('reuso'):
+            conta_reuso[p['reuso']] += 1
 
     return {
         'maturidade': mat,
         'pontos': {'type': 'FeatureCollection', 'features': feats},
+        'pontos_reuso': {'type': 'FeatureCollection', 'features': feats_reuso},
         'conta_camada': conta_camada,
+        'conta_reuso': conta_reuso,
         'conta_material': conta_material,
         'conta_ciclo': conta_ciclo,
         'conta_circular': conta_circular,
@@ -229,7 +410,9 @@ def carrega(con=None):
 if __name__ == '__main__':
     d = carrega()
     print(f"pontos: {len(d['pontos']['features'])}")
+    print(f"reuso     : {len(d['pontos_reuso']['features'])} (arquivo separado)")
     print('camadas   :', d['conta_camada'])
+    print('grupos reuso:', d['conta_reuso'])
     print('materiais :', d['conta_material'])
     print('ciclos    :', d['conta_ciclo'])
     print('circular  :', d['conta_circular'])
