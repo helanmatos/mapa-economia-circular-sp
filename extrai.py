@@ -35,6 +35,25 @@ SCHEMA = "{" + ", ".join(f"'{c}': 'VARCHAR'" for c in COLS) + "}"
 CNAE_LIST = "(" + ", ".join(f"'{c}'" for c in CNAES) + ")"
 
 
+# NUNCA volte a usar ignore_errors=true AQUI.
+#
+# Medido em 20/11/2026 sobre a parte 3 da edição 2026-06-14 (4.753.435 linhas):
+#   ignore_errors=true  -> o DuckDB lê 2.926.603 linhas e descarta 1.826.832
+#                          (38,43%) EM SILÊNCIO. Resultado filtrado: 966.
+#   store_rejects=true  -> lê 4.752.980 e registra 473 rejeições de verdade
+#                          (456 por aspas não terminadas, 17 por colunas
+#                          faltando). Resultado filtrado: 1.367.
+# Um parser quote-aware independente (filtra_estabelecimentos.py) dá os mesmos
+# 1.367, então os dois leitores corretos concordam e o culpado é o flag.
+#
+# O motivo é que uma linha com aspas não terminadas faz o parser perder o
+# sincronismo; com ignore_errors ele descarta o bloco inteiro até reencontrar
+# estrutura válida — ~3.900 linhas por ocorrência. E como cadastro antigo tem
+# mais lixo em campo de texto, a perda saiu ENVIESADA POR IDADE: a base de
+# junho capturou 87-94% dos estabelecimentos abertos de 2022 em diante e só
+# 21-33% dos abertos até 2018. O total publicado (10.509) era 66% do real.
+#
+# store_rejects deixa o descartado registrado numa tabela em vez de sumir.
 def processa_parte(arquivo, saida):
     # Escreve em .tmp e só renomeia no sucesso -> nunca sobra parquet de 0 byte se falhar.
     tmp = saida + '.tmp'
@@ -47,7 +66,7 @@ def processa_parte(arquivo, saida):
                uf, municipio AS cod_municipio, ddd1, tel1, email
         FROM read_csv('{arquivo}',
                       delim=';', header=false, quote='"',
-                      encoding='utf-8', columns={SCHEMA}, ignore_errors=true)
+                      encoding='utf-8', columns={SCHEMA}, store_rejects=true)
         WHERE uf = 'SP'
           AND situacao_cadastral = '02'          -- 02 = Ativa
           AND cnae_principal IN {CNAE_LIST}

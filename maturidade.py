@@ -125,8 +125,10 @@ def pinta(niveis, ra=False):
 
     É a média — não a trava — que corrige o problema original: antes a RA era pintada
     pela presença do serviço "em algum lugar da região", e a 8ª São José do Rio Preto
-    aparecia verde-escuro com 38,5% dos seus municípios zerados, acima da 2ª Santos,
-    que não tem nenhum município zerado. Com os dados atuais a trava não chega a ser
+    aparecia no mesmo verde-escuro da 1ª Grande SP e da 2ª Santos tendo um quinto dos
+    seus municípios zerados, contra zero nas outras duas. (Percentual de propósito
+    sem número aqui: ele muda a cada atualização da base — quem precisa do valor usa
+    classes_ra[ra]['pct_vazio'].) Com os dados atuais a trava não chega a ser
     acionada em nenhuma das 16 RAs: ela é salvaguarda para uma região de média alta
     concentrada em poucos municípios, situação que hoje não ocorre.
     """

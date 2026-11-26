@@ -31,7 +31,15 @@ CACHE = 'geo_cache.jsonl'
 CSV_OUT = 'empresas_sp_circular_geo.csv'
 
 NOMINATIM = 'https://nominatim.openstreetmap.org/search'
-HEADERS = {'User-Agent': 'MapaEconomiaCircularSENAC/1.0 (contato: matos.helan@gmail.com)'}
+
+# O Nominatim pede que o cliente se identifique, mas NAO exige contato pessoal.
+# Esta linha trazia o e-mail do responsavel pelo projeto, que seguia para um
+# servico de terceiro a cada uma das milhares de requisicoes. Agora e um
+# identificador generico; para oferecer um contato real, defina
+# NOMINATIM_CONTATO no ambiente — so entao ele e enviado.
+_contato = os.environ.get('NOMINATIM_CONTATO', '').strip()
+HEADERS = {'User-Agent': 'mapa-economia-circular-sp/1.0'
+                         + (f' ({_contato})' if _contato else '')}
 RATE_SLEEP = 1.1  # > 1 req/s exigido pela politica do Nominatim
 
 

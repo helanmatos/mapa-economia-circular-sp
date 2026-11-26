@@ -1,11 +1,17 @@
 #!/usr/bin/env python3
 """Gera o app unificado do Mapa da Economia Circular — SP.
 
-Quatro temas numa página só, compartilhando a mesma fonte de dados:
+Cinco temas numa página só, compartilhando a mesma fonte de dados:
   1. Hub Circular   — maturidade por RA -> município -> empresas (drill-down)
-  2. Tratamento     — 5 camadas combináveis + sub-camada de materiais
+  2. Tratamento     — 7 camadas combináveis + sub-camada de materiais
   3. Ciclo biológico— compostagem, biogás e biomassa, dimensionados por potência
-  4. Contexto       — população e IDH por município (quando os dados existem)
+  4. Reuso e reparo — 60 mil oficinas e comércio de usados (carregado sob demanda)
+  5. Contexto       — população, densidade e IDH por município
+
+O tema 4 é a exceção à regra "nenhum dado é recarregado": seus 60 mil pontos
+ficam num .geojson separado, baixado na primeira vez que o tema é aberto. Inline
+eles dobrariam o tamanho da página para todo mundo, inclusive para quem nunca
+abre esse tema.
 
 Trocar de tema não recarrega dado nenhum: as camadas do MapLibre já estão
 montadas sobre as mesmas fontes e o que muda é filtro, cor e visibilidade.
@@ -16,12 +22,24 @@ import os
 
 import duckdb
 
-from dados_app import CAMADAS, MATERIAIS, CICLOS, CIRCULARES, SEM_CNAE_PROPRIO, carrega
+from dados_app import (CAMADAS, CNAE_DESC, MATERIAIS, CICLOS, CIRCULARES,
+                      REUSO_GRUPOS, carrega)
+from compacta_pontos import compacta
+from icones import confere as confere_icones, simbolos, use as ic
 from maturidade import NIVEL_INFO, CLASSE_INFO, ESTAGIO_INFO, ESTAGIOS, PALETA
 
 SAIDA = 'index.html'
+SAIDA_REUSO = 'pontos_ampliacao.json'
+# O CSS do MapLibre vai EMBUTIDO, não por <link>. Páginas servidas sob uma CSP
+# restritiva — o Artifact do claude.ai é uma — liberam script de alguns CDNs mas
+# bloqueiam folha de estilo de qualquer origem externa, e sem aviso: os controles
+# de zoom e os popups apareceriam sem estilo nenhum. O arquivo é versionado em
+# vendor/ para o build não depender da rede nem de o unpkg estar no ar.
+CSS_MAPLIBRE = 'vendor/maplibre-gl-4.7.1.css'
 GEOJSON_RA = 'geo_cache/regioes_administrativas.geojson'
 CONTEXTO_CSV = 'contexto_municipios.csv'
+AREA_CSV = 'area_municipios.csv'
+INDUSTRIA_CSV = 'industria_municipios.csv'
 
 con = duckdb.connect()
 D = carrega(con)
@@ -98,11 +116,147 @@ if TEM_CONTEXTO:
         feat['properties']['idhm_longevidade'] = _num(c.get('idhm_longevidade'), float)
         feat['properties']['ano_populacao'] = c.get('ano_populacao', '')
         feat['properties']['ano_idhm'] = c.get('ano_idhm', '')
-    print(f'contexto: {achou} de {len(geojson_mun["features"])} municípios casados')
+
+    # Densidade populacional — camada pedida no item 9 do escopo. A area sai da
+    # propria malha (area_municipios.py), nao de download: a tabela de areas do
+    # IBGE respondeu 500 em 21/11/2026 e a malha ja carrega a geometria.
+    _area = {}
+    if os.path.exists(AREA_CSV):
+        with open(AREA_CSV, encoding='utf-8') as f:
+            _area = {r['cod_ibge']: r for r in csv.DictReader(f)}
+    for feat in geojson_mun['features']:
+        a_ = _area.get(feat['properties']['codarea'], {})
+        feat['properties']['area_km2'] = _num(a_.get('area_km2'), float)
+        feat['properties']['densidade'] = _num(a_.get('densidade_hab_km2'), float)
+    # Polos industriais — item 9 do escopo, junto com densidade. Pessoal ocupado na
+    # indústria de transformação (CEMPRE/IBGE), não contagem de CNPJ: pondera por
+    # emprego, e por isso uma metalúrgica de 3 mil funcionários não vale o mesmo que
+    # um MEI. Ver extrai_industria.py.
+    #
+    # SIGILO: onde o IBGE suprime o valor, a propriedade fica None e o mapa pinta de
+    # cinza "sem dado" — nunca de zero. Município sob sigilo tem indústria; o que
+    # falta é a permissão de publicar o número.
+    _ind = {}
+    if os.path.exists(INDUSTRIA_CSV):
+        with open(INDUSTRIA_CSV, encoding='utf-8') as f:
+            _ind = {r['codigo_ibge']: r for r in csv.DictReader(f)}
+    for feat in geojson_mun['features']:
+        i_ = _ind.get(feat['properties']['codarea'], {})
+        feat['properties']['industria_po'] = _num(i_.get('pessoal_ocupado'), int)
+        feat['properties']['industria_ul'] = _num(i_.get('unidades_locais'), int)
+        feat['properties']['industria_sigilo'] = i_.get('sigilo') == 'sim'
+    _sig = sum(1 for f in geojson_mun['features'] if f['properties']['industria_sigilo'])
+    print(f'contexto: {achou} de {len(geojson_mun["features"])} municípios casados'
+          f' | área/densidade: {len(_area)}'
+          f' | indústria: {len(_ind)} ({_sig} sob sigilo)')
 else:
     for feat in geojson_mun['features']:
-        for campo in ('populacao', 'idhm', 'idhm_renda', 'idhm_educacao', 'idhm_longevidade'):
+        for campo in ('populacao', 'idhm', 'idhm_renda', 'idhm_educacao',
+                      'idhm_longevidade', 'area_km2', 'densidade',
+                      'industria_po', 'industria_ul'):
             feat['properties'][campo] = None
+        feat['properties']['industria_sigilo'] = False
+
+# ---------- fontes oficiais de resíduos (CETESB, SINISA, SINIR) ----------
+# Estas três chegaram depois do período eleitoral, em que os portais estavam
+# parados pelo defeso (Lei 9.504/1997, art. 73, VI, "b"). Medem o que a base de
+# CNPJ não mede: a massa de resíduo que cada município gera e onde ela vai
+# (CETESB, fiscalização estadual), o serviço público de coleta e o quanto volta
+# como material (SINISA, declaração municipal) e as organizações de catadoras e
+# catadores (SINIR, cadastro nacional).
+#
+# O join é sempre por CÓDIGO IBGE, nunca por nome: o SINISA grafa "Aparecida D
+# Oeste" onde o IBGE usa apóstrofo e escreve Florínia onde o IBGE registra
+# Florínea. Oito municípios se perdiam casando por nome.
+CETESB_CSV, SINISA_CSV, COOPS_CSV = ('cetesb_rsu_iqr.csv', 'sinisa_residuos.csv',
+                                     'catadores_sp.csv')
+TEM_RESIDUOS = all(os.path.exists(f) for f in (CETESB_CSV, SINISA_CSV, COOPS_CSV))
+
+CAMPOS_RESIDUOS = ('rsu_t_dia', 'iqr_2025', 'dispoe_em', 'cobertura_seletiva',
+                   'recuperacao_total', 'respondeu_sinisa', 'cooperativas')
+geojson_coops = {'type': 'FeatureCollection', 'features': []}
+
+if TEM_RESIDUOS:
+    import csv as _csv
+
+    from enriquece import chave as _chave
+
+    def _f(v):
+        try:
+            return float(v)
+        except (TypeError, ValueError):
+            return None
+
+    # a CETESB não traz código IBGE; casamos pelo nome normalizado do município,
+    # que o extrator já conferiu contra os 645 da base oficial, e traduzimos para
+    # código usando o próprio arquivo de contexto
+    _nome_para_cod = {}
+    with open(CONTEXTO_CSV, encoding='utf-8') as f:
+        for row in _csv.DictReader(f):
+            _nome_para_cod[_chave(row['municipio'])] = row['cod_ibge']
+
+    cetesb = {}
+    with open(CETESB_CSV, encoding='utf-8') as f:
+        for row in _csv.DictReader(f):
+            cod = _nome_para_cod.get(row['municipio_norm'])
+            if cod:
+                cetesb[cod] = row
+
+    sinisa = {}
+    with open(SINISA_CSV, encoding='utf-8') as f:
+        for row in _csv.DictReader(f):
+            sinisa[str(row['cod_ibge'])] = row
+
+    coops_por_cod = {}
+    with open(COOPS_CSV, encoding='utf-8') as f:
+        for row in _csv.DictReader(f):
+            coops_por_cod.setdefault(str(row['cod_ibge']), []).append(row)
+            # 'fora' = coordenada que caiu fora do estado; não vira ponto no mapa
+            if row['coordenada'] == 'fora' or not row['latitude']:
+                continue
+            geojson_coops['features'].append({
+                'type': 'Feature',
+                'geometry': {'type': 'Point',
+                             'coordinates': [_f(row['longitude']), _f(row['latitude'])]},
+                'properties': {
+                    'nome': row['nome'], 'municipio': row['municipio'],
+                    'cnpj': row['cnpj'], 'forma': row['forma_juridica'],
+                    'ano': row['ano_criacao'],
+                    'associados': _f(row['associados']),
+                    'materiais': row['materiais'].replace('|', ', '),
+                    'beneficiamento': row['beneficiamento'].replace('|', ', '),
+                    'atende': row['municipios_atendidos'].replace('|', ', '),
+                    'log_reversa': row['apoio_log_reversa'],
+                    'credito_lr': row['credito_log_reversa'],
+                    # a massa declarada é suspeita em 12 das 212 organizações
+                    # (erro de unidade: kg informado como tonelada), então o
+                    # popup só mostra o número quando ele passa no teste
+                    'capacidade': (_f(row['capacidade_ton_mes'])
+                                   if row['massa_suspeita'] == 'nao' else None),
+                    'coordenada': row['coordenada'],
+                },
+            })
+
+    achou_res = 0
+    for feat in geojson_mun['features']:
+        cod = feat['properties']['codarea']
+        c, si = cetesb.get(cod, {}), sinisa.get(cod, {})
+        if c or si:
+            achou_res += 1
+        pr = feat['properties']
+        pr['rsu_t_dia'] = _f(c.get('rsu_t_dia'))
+        pr['iqr_2025'] = _f(c.get('iqr_2025'))
+        pr['dispoe_em'] = c.get('dispoe_em', '')
+        pr['cobertura_seletiva'] = _f(si.get('cobertura_coleta_seletiva_pct'))
+        pr['recuperacao_total'] = _f(si.get('recuperacao_total_pct'))
+        pr['respondeu_sinisa'] = si.get('respondeu', '')
+        pr['cooperativas'] = len(coops_por_cod.get(cod, []))
+    print(f'resíduos: {achou_res} de {len(geojson_mun["features"])} municípios casados'
+          f' | cooperativas no mapa: {len(geojson_coops["features"])}')
+else:
+    for feat in geojson_mun['features']:
+        for campo in CAMPOS_RESIDUOS:
+            feat['properties'][campo] = None if campo != 'cooperativas' else 0
 
 print(f"RAs: {len(geojson_ra['features'])} | Municípios: {len(geojson_mun['features'])} "
       f"| Pontos: {len(D['pontos']['features'])} | contexto: {TEM_CONTEXTO}")
@@ -138,10 +292,51 @@ for k, v in CICLOS.items():
     match_ciclo += [k, v['cor']]
 match_ciclo.append('#999999')
 
+match_reuso = ['match', ['get', 'reuso']]
+for k, v in REUSO_GRUPOS.items():
+    match_reuso += [k, v['cor']]
+match_reuso.append('#999999')
 
-def item_legenda(cor, texto, extra=''):
-    return (f'<div class="leg-item"><span class="sw" style="background:{cor}"></span>'
-            f'<span class="leg-txt">{texto}{extra}</span></div>')
+# Tipo de organização e porte — item 5 do escopo ("Tipo" e "Escala"), que até
+# 21/11/2026 não tinha como ser respondido porque a base de estabelecimentos não
+# traz natureza jurídica. Ver tipo_organizacao.py.
+#
+# 'Privada' recebe um cinza-azulado de fundo de propósito: são 99,5% dos pontos, e
+# o que o mapa precisa destacar é a minoria — as 356 cooperativas (forma jurídica
+# da maioria das organizações de catadores) e os 66 do terceiro setor.
+TIPOS = {
+    'Cooperativa': '#D81B60',
+    'Terceiro setor': '#8E24AA',
+    'Pública': '#1565C0',
+    'Privada': '#90A4AE',
+    'Pessoa física': '#A1887F',
+    'Não informado': '#CFD8DC',
+}
+match_tipo = ['match', ['get', 'tipo']]
+for k, c in TIPOS.items():
+    match_tipo += [k, c]
+match_tipo.append('#CFD8DC')
+
+# escala sequencial: a cor escurece com o tamanho da empresa
+PORTES = {
+    'Microempresa': '#C5E1A5',
+    'Empresa de pequeno porte': '#66BB6A',
+    'Demais': '#1B5E20',
+    'Não informado': '#CFD8DC',
+}
+match_porte = ['match', ['get', 'porte']]
+for k, c in PORTES.items():
+    match_porte += [k, c]
+match_porte.append('#CFD8DC')
+
+
+def item_legenda(cor, texto, extra='', chave=None):
+    """Item de legenda. Com `chave`, troca o quadradinho de cor pelo pictograma
+    do tipo — é aqui que quem vê o mapa aprende o que cada ícone significa."""
+    marca = (f'<span class="sw-ic" style="background:{cor}">{ic(chave)}</span>'
+             if chave and ic(chave)
+             else f'<span class="sw" style="background:{cor}"></span>')
+    return f'<div class="leg-item">{marca}<span class="leg-txt">{texto}{extra}</span></div>'
 
 
 leg_classe = ''.join(item_legenda(cor, f'<b>{n}</b> · {desc}')
@@ -164,9 +359,11 @@ def bloco_chk(attr, itens, contagens, com_desc=True):
     for k, v in itens.items():
         desc = (f'<span class="leg-sub">{v["desc"]}</span>'
                 if com_desc and v.get('desc') else '')
+        marca = (f'<span class="sw-ic" style="background:{v["cor"]}">{ic(k)}</span>'
+                 if ic(k) else f'<span class="sw" style="background:{v["cor"]}"></span>')
         saida.append(
             f'<label class="chk"><input type="checkbox" data-{attr}="{k}" checked>'
-            f'<span class="sw" style="background:{v["cor"]}"></span>'
+            f'{marca}'
             f'<span class="chk-txt"><b>{v["nome"]}</b>{desc}</span>'
             f'<span class="cnt">{milhar(contagens[k])}</span></label>')
     return ''.join(saida)
@@ -175,10 +372,12 @@ def bloco_chk(attr, itens, contagens, com_desc=True):
 chk_camadas = bloco_chk('camada', CAMADAS, D['conta_camada'])
 chk_materiais = bloco_chk('material', MATERIAIS, D['conta_material'], com_desc=False)
 chk_ciclos = bloco_chk('ciclo', CICLOS, D['conta_ciclo'])
+chk_reuso = bloco_chk('reuso', REUSO_GRUPOS, D['conta_reuso'])
 
 # os pins do hub usam a mesma cor das camadas do Mapa 2 — a legenda tem que existir
 # tambem no hub, senao o usuario ve pontos coloridos sem saber o que significam
-leg_pins = ''.join(item_legenda(v['cor'], v['nome']) for v in CAMADAS.values())
+leg_pins = ''.join(item_legenda(v['cor'], v['nome'], chave=k)
+                   for k, v in CAMADAS.items())
 
 # ---------- cruzamento maturidade x contexto (o pedido da reunião) ----------
 import math
@@ -203,6 +402,10 @@ if TEM_CONTEXTO:
     cruz = {
         'r_idhm': _pearson(_idhm, _niv),
         'r_pop': _pearson(_logpop, _niv),
+        # a correlacao publicada e com o LOG da populacao. Sobre o valor cru da
+        # 0,17: apresentar 0,69 como "correlacao com a populacao" sem dizer isso
+        # engana, porque o 0,44 do IDHM e sobre o valor cru.
+        'r_pop_bruta': _pearson([x[1] for x in _l], _niv),
         'pop_med_n0': int(_st.median([x[1] for x in _l if x[2] == 0])),
         'pop_med_n4': int(_st.median([x[1] for x in _l if x[2] == 4])),
         'idhm_med_n0': _st.mean([x[0] for x in _l if x[2] == 0]),
@@ -210,18 +413,55 @@ if TEM_CONTEXTO:
     }
     print(f"cruzamento: r(IDHM)={cruz['r_idhm']:+.3f} r(log pop)={cruz['r_pop']:+.3f}")
 
-# na legenda, as 3 categorias sem CNAE próprio aparecem com zero de propósito: a
-# ausência delas é o achado do item 4 do escopo, não uma omissão da visualização
+# CORREÇÃO DE 21/11/2026. Esta legenda dizia que Reuso, Remanufatura e Logística
+# reversa apareciam "com zero de propósito" porque não teriam CNAE próprio na
+# Receita Federal. Conferido contra a tabela oficial de CNAEs: têm. As três agora
+# mostram contagem real.
+#
+# Reuso é contado aqui mas NÃO é desenhado neste tema (são 60 mil pontos, que vivem
+# no tema próprio). A legenda diz onde eles estão em vez de mostrar um número que
+# não corresponde ao que está na tela.
+ONDE_VER = {
+    'Reuso': 'no tema <b>Reuso e reparo</b>',
+}
 leg_circular = ''.join(
     item_legenda(v['cor'],
                  f"{v['nome']}<span class=\"leg-sub\">"
-                 + (f"{milhar(D['conta_circular'][k])} iniciativas"
-                    if k not in SEM_CNAE_PROPRIO
-                    else "sem CNAE próprio na Receita Federal — não capturável por esta fonte")
+                 + f"{milhar(D['conta_circular'][k])} iniciativas"
+                 + (f" · {ONDE_VER[k]}" if k in ONDE_VER else "")
                  + "</span>")
     for k, v in CIRCULARES.items())
 
+leg_tipo = ''.join(
+    item_legenda(c, k) for k, c in TIPOS.items())
+leg_porte = ''.join(
+    item_legenda(c, k) for k, c in PORTES.items())
+
+# Todo tipo de atividade precisa ter pictograma; sem esta checagem, uma camada
+# nova renderizaria um disco vazio no popup — que não dá erro, só fica errado.
+confere_icones(CAMADAS, CICLOS, REUSO_GRUPOS)
+
+# Cor do pictograma = a MESMA cor da categoria no mapa e na legenda. O ícone
+# reforça a leitura existente em vez de criar um código visual paralelo.
+COR_TIPO = {}
+for _grupo in (CAMADAS, CICLOS, REUSO_GRUPOS):
+    COR_TIPO.update({k: v['cor'] for k, v in _grupo.items()})
+
 mw_total = round(sum(D['mw_ciclo'].values()), 1)
+
+# Números que a prosa dos painéis cita. Calculados aqui para não existir a versão
+# em que o texto afirma um valor e o mapa mostra outro.
+_props_mun = [f['properties'] for f in geojson_mun['features']]
+PO_IND = sum(p['industria_po'] or 0 for p in _props_mun)
+UL_IND = sum(p['industria_ul'] or 0 for p in _props_mun)
+SIG_IND = sum(1 for p in _props_mun if p.get('industria_sigilo'))
+ANO_IND = '2024'
+
+N_REUSO = len(D['pontos_reuso']['features'])
+# conta só o que ESTE tema desenha. Incluir o reuso aqui citaria, numa legenda do
+# tema Tratamento, cooperativas que só aparecem no tema Reuso.
+N_COOP = sum(1 for f in D['pontos']['features']
+             if f['properties'].get('tipo') == 'Cooperativa')
 # ---------- minimapa: sempre um nível geográfico acima ----------
 from minimapa import LARGURA as MINI_W, ALTURA as MINI_H, constroi as constroi_minimapa
 
@@ -355,7 +595,32 @@ select.ctrl{flex:1;min-width:0;font:inherit;font-size:12px;padding:7px 8px;borde
   #norte{top:106px}
 }
 
+/* Aviso que só aparece quando o basemap externo foi bloqueado — ver
+   basemapAcessivel(). Sem ele o usuário veria um mapa sem rótulo de cidade e
+   suporia que está quebrado. */
+#aviso-basemap{display:none}
+:root.sem-basemap #aviso-basemap{display:block;position:absolute;left:14px;bottom:46px;z-index:2;
+  max-width:286px;background:rgba(255,255,255,.95);border:1px solid #e2e2e2;border-radius:7px;
+  padding:8px 11px;font-size:11px;color:#555;line-height:1.5;
+  box-shadow:0 1px 6px rgba(0,0,0,.09)}
+:root.sem-basemap #aviso-basemap b{color:#1B5E20}
+
+/* ---------- pictogramas por tipo de atividade (ver icones.py) ---------- */
+.ic{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;
+  stroke-linejoin:round;width:17px;height:17px;display:block}
+.sw-ic{width:22px;height:22px;border-radius:6px;flex-shrink:0;display:grid;
+  place-items:center;color:#fff;margin-top:-2px}
+.sw-ic .ic{width:14px;height:14px;stroke-width:1.9}
+.pop-cab{display:flex;gap:9px;align-items:flex-start;margin-bottom:4px}
+.pop-ic{width:32px;height:32px;border-radius:9px;flex-shrink:0;display:grid;
+  place-items:center;color:#fff}
+.pop-ic .ic{width:19px;height:19px}
+.pop-cab-txt{min-width:0}
+
 /* ---------- popups ---------- */
+.pop-razao{margin:1px 0 0;font-size:11.5px;color:#777;font-style:italic}
+.pop-ficha{margin:4px 0 0;font-size:11px;color:#1B5E20;background:#F1F5F1;
+  border-radius:4px;padding:3px 6px;display:inline-block}
 .maplibregl-popup-content{font-family:inherit;font-size:12.5px;padding:12px 14px;border-radius:9px;
   box-shadow:0 4px 18px rgba(0,0,0,.16)}
 .pop-nome{font-weight:700;margin:0 0 2px;font-size:14px;line-height:1.25}
@@ -410,22 +675,89 @@ select.ctrl{flex:1;min-width:0;font:inherit;font-size:12px;padding:7px 8px;borde
 JS = r'''
 const geojsonRA = __RA__;
 const geojsonMun = __MUN__;
-const geojsonPontos = __PONTOS__;
+/* Os pontos chegam em COLUNAS, não como uma FeatureCollection — ver
+   compacta_pontos.py para o porquê e para o formato. Esta função reconstrói a
+   coleção idêntica, então todo o resto do app continua lendo
+   `geojsonPontos.features[i].properties.x` como sempre leu.
+   `null` numa coluna significa que aquele ponto NÃO TEM o campo, o que é
+   diferente de tê-lo vazio. */
+function expandePontos(c) {
+  const chaves = Object.keys(c.col);
+  const feats = new Array(c.n);
+  for (let i = 0; i < c.n; i++) {
+    const p = {};
+    for (const k of chaves) {
+      const col = c.col[k];
+      const v = col.dic ? col.dic[col.i[i]] : col.v[i];
+      if (v !== null) p[k] = v;
+    }
+    feats[i] = {type: 'Feature',
+                geometry: {type: 'Point', coordinates: [c.lon[i], c.lat[i]]},
+                properties: p};
+  }
+  return {type: 'FeatureCollection', features: feats};
+}
+const geojsonPontos = expandePontos(__PONTOS__);
+const geojsonCoops = __COOPS__;
 const matchClasse = __MATCH_CLASSE__;
 const matchEstagio = __MATCH_ESTAGIO__;
 const matchCamada = __MATCH_CAMADA__;
 const matchMaterial = __MATCH_MATERIAL__;
 const matchCiclo = __MATCH_CICLO__;
 const matchCircular = __MATCH_CIRCULAR__;
+const matchReuso = __MATCH_REUSO__;
+const matchTipo = __MATCH_TIPO__;
+const matchPorte = __MATCH_PORTE__;
+const N_CAMADAS = __N_CAMADAS__;
+/* Os pontos de reuso não carregam `detalhe` — ver dados_app.py. O popup o
+   reconstrói daqui, que são 28 entradas contra 60 mil repetições no arquivo. */
+const CNAE_DESC = __CNAE_DESC__;
+const COR_TIPO = __COR_TIPO__;
+/* O tema Reuso baixa seus 60 mil pontos na primeira abertura. Começa vazio. */
+let geojsonReuso = {type: 'FeatureCollection', features: []};
+let reusoCarregado = false, reusoCarregando = false;
 const semCoordenada = __SEM_COORD__;
 const PALETA = __PALETA__;
 const ESTAGIOS = __ESTAGIOS__;
 const ESTAGIO_NOMES = __ESTAGIO_NOMES__;
 const TEM_CONTEXTO = __TEM_CONTEXTO__;
 
+/* ---------- escolha do basemap ----------
+   O basemap do CARTO vem de basemaps.cartocdn.com. Em ambiente com CSP
+   restritiva — o Artifact do claude.ai é um — toda requisição a outro domínio é
+   bloqueada SEM ERRO VISÍVEL, e aí o MapLibre nunca dispara 'load': o mapa
+   inteiro fica em branco, sem nada na tela que explique o motivo.
+
+   Por isso o estilo é testado ANTES de o mapa existir. Se responder, usa-se o
+   CARTO. Se não, um estilo mínimo embutido: os polígonos de município e de
+   Região Administrativa já vêm nesta página, então a geografia continua toda
+   lá — o que se perde são os rótulos de cidade e o entorno do estado, não o
+   mapa. O aviso no rodapé diz isso a quem estiver vendo.
+
+   A requisição é síncrona de propósito: o estilo precisa estar decidido na
+   linha seguinte, e quando está bloqueada ela falha na hora, sem espera. */
+const ESTILO_CARTO = 'https://basemaps.cartocdn.com/gl/positron-gl-style/style.json';
+const ESTILO_LOCAL = {
+  version: 8, sources: {},
+  layers: [{id: 'fundo', type: 'background',
+            paint: {'background-color': '#EDEFEE'}}],
+};
+function basemapAcessivel() {
+  try {
+    const x = new XMLHttpRequest();
+    x.open('GET', ESTILO_CARTO, false);
+    x.send();
+    return x.status >= 200 && x.status < 300;
+  } catch (e) {
+    return false;
+  }
+}
+const COM_BASEMAP = basemapAcessivel();
+if (!COM_BASEMAP) document.documentElement.classList.add('sem-basemap');
+
 const map = new maplibregl.Map({
   container: 'map',
-  style: 'https://basemaps.cartocdn.com/gl/positron-gl-style/style.json',
+  style: COM_BASEMAP ? ESTILO_CARTO : ESTILO_LOCAL,
   center: [-48.6, -22.3], zoom: 6,
 });
 map.addControl(new maplibregl.NavigationControl({showCompass: false}), 'top-right');
@@ -608,15 +940,49 @@ function htmlRegiao(p, tipo) {
     ${p.faltando !== 'nenhum elemento' ? `<p class="pop-falta">Nenhum registro em toda a área: ${p.faltando}</p>` : ''}`;
 }
 
+/* Qual pictograma representa este ponto. A ordem importa: um ponto de reuso tem
+   grupo próprio; uma usina de energia é lida pelo ciclo (biogás ou biomassa),
+   não pela camada genérica 'organicos' com que entra na cadeia de resíduo; o
+   resto é a camada da cadeia. */
+function tipoDoPonto(p) {
+  if (p.reuso) return p.reuso;
+  if (p.setor === 'energia') return p.ciclo || '';
+  return p.camada || '';
+}
+
+function cabecalhoPonto(p) {
+  const t = tipoDoPonto(p);
+  const cor = COR_TIPO[t];
+  const disco = cor
+    ? `<span class="pop-ic" style="background:${cor}">`
+      + `<svg class="ic" aria-hidden="true"><use href="#ic-${t}"/></svg></span>`
+    : '';
+  return `<div class="pop-cab">${disco}<div class="pop-cab-txt">`
+    + `<p class="pop-nome">${p.nome}</p>`
+    + (p.razao ? `<p class="pop-razao">${p.razao}</p>` : '')
+    + `</div></div>`;
+}
+
 function htmlPonto(p) {
   if (p.setor === 'energia') {
-    return `<p class="pop-nome">${p.nome}</p>`
+    return cabecalhoPonto(p)
       + `<p class="pop-det">${p.detalhe} · ${num(p.mw, 1)} MW</p>`
       + `<p class="pop-end">${p.municipio}</p>`
       + (p.proprietario ? `<p class="pop-end">${p.proprietario}</p>` : '');
   }
-  return `<p class="pop-nome">${p.nome}</p>`
-    + `<p class="pop-det">${p.detalhe}</p>`
+  // razão social, tipo e porte vêm do cadastro de EMPRESAS da Receita (item 5 do
+  // escopo). A razão social é o que resolve o popup: nome fantasia está vazio em
+  // 79% dos estabelecimentos e esses pontos abriam sem identificação nenhuma.
+  // `tipo` só é exibido quando não é 'Privada' — são 99,5% dos pontos, e repetir
+  // "Privada" em quinze mil popups não informa nada.
+  const ficha = [
+    p.tipo && p.tipo !== 'Privada' ? `<b>${p.tipo}</b>` : '',
+    p.porte && p.porte !== 'Não informado' ? p.porte : '',
+  ].filter(Boolean).join(' · ');
+  const det = p.detalhe || CNAE_DESC[p.cnae] || '';
+  return cabecalhoPonto(p)
+    + (det ? `<p class="pop-det">${det}</p>` : '')
+    + (ficha ? `<p class="pop-ficha">${ficha}</p>` : '')
     + `<p class="pop-end">${p.endereco}</p>`
     + (p.aprox === true || p.aprox === 'true' ? '<p class="pop-aprox">Localização aproximada (centro do CEP)</p>' : '');
 }
@@ -647,6 +1013,13 @@ function filtroCiclo() {
   const cond = ['in', ['get', 'ciclo'], ['literal', ciclosLigados()]];
   return filtroRA ? ['all', cond, ['==', ['get', 'ra'], filtroRA]] : cond;
 }
+function reusosLigados() {
+  return [...document.querySelectorAll('[data-reuso]')].filter(c => c.checked).map(c => c.dataset.reuso);
+}
+function filtroReuso() {
+  const cond = ['in', ['get', 'reuso'], ['literal', reusosLigados()]];
+  return filtroRA ? ['all', cond, ['==', ['get', 'ra'], filtroRA]] : cond;
+}
 
 function aplicarFiltros() {
   if (!map.getLayer('pontos-tema')) return;
@@ -655,12 +1028,38 @@ function aplicarFiltros() {
           : ['==', ['get', 'setor'], '__nada__'];
   map.setFilter('pontos-tema', f);
   map.setFilter('calor-tema', f);
+  // o reuso tem fonte própria, então filtra separado — e nunca é filtrado pelas
+  // camadas do tema Tratamento, que não se aplicam a ele
+  if (map.getLayer('pontos-reuso')) {
+    const fr = tema === 'reuso' ? filtroReuso() : ['==', ['get', 'setor'], '__nada__'];
+    map.setFilter('pontos-reuso', fr);
+    map.setFilter('calor-reuso', fr);
+  }
+  sincronizaPictogramas();
   atualizarContagem();
 }
 
 function atualizarContagem() {
-  const alvo = tema === 'biologico' ? $('#contagem-bio') : $('#contagem');
+  const alvo = tema === 'biologico' ? $('#contagem-bio')
+             : tema === 'reuso' ? $('#contagem-reuso') : $('#contagem');
   if (!alvo) return;
+
+  // o reuso conta sobre a sua própria coleção, que pode ainda estar vazia
+  if (tema === 'reuso') {
+    const grupos = reusosLigados();
+    let n = 0, muns = new Set();
+    for (const f of geojsonReuso.features) {
+      const p = f.properties;
+      if (filtroRA && p.ra !== filtroRA) continue;
+      if (!grupos.includes(p.reuso)) continue;
+      n++; muns.add(p.municipio);
+    }
+    alvo.innerHTML =
+      `<div class="kpi"><b>${inteiro(n)}</b><span>estabelecimentos visíveis</span></div>`
+      + `<div class="kpi"><b>${inteiro(muns.size)}</b><span>municípios alcançados</span></div>`;
+    return;
+  }
+
   let n = 0, mw = 0;
   const cams = camadasLigadas(), mats = materiaisLigados(), cics = ciclosLigados();
   for (const f of geojsonPontos.features) {
@@ -680,7 +1079,7 @@ function atualizarContagem() {
     ? `<div class="kpi"><b>${inteiro(n)}</b><span>unidades visíveis</span></div>`
       + `<div class="kpi"><b>${num(mw, 1)}</b><span>MW de potência</span></div>`
     : `<div class="kpi"><b>${inteiro(n)}</b><span>estabelecimentos visíveis</span></div>`
-      + `<div class="kpi"><b>${cams.length}</b><span>de 5 camadas ativas</span></div>`;
+      + `<div class="kpi"><b>${cams.length}</b><span>de ${N_CAMADAS} camadas ativas</span></div>`;
 }
 
 /* ================= hub: navegação ================= */
@@ -708,6 +1107,7 @@ function visibilidadeHub() {
   vis('mun-fill', reg || mun); vis('mun-hachura', (reg || mun) && corHub === 'classe'); vis('mun-linha', reg || mun);
   vis('mun-zerofalso', reg || mun);
   vis('pontos-hub', mun);
+  sincronizaPictogramas();
   if (map.getLayer('mun-fill')) {
     map.setPaintProperty('mun-fill', 'fill-opacity', mun ? OP_FRACA : OP_CHEIA);
     map.setFilter('mun-fill', mun ? ['==', ['get', 'municipio_norm'], munSel]
@@ -732,6 +1132,7 @@ function visibilidadeHub() {
   }
   if (map.getLayer('pontos-hub')) {
     map.setFilter('pontos-hub', ['==', ['get', 'municipio_norm'], munSel || '__nada__']);
+    sincronizaPictogramas();
   }
   $('#leg-pins').style.display = mun ? '' : 'none';
   atualizarSemCoord();
@@ -741,8 +1142,8 @@ function visibilidadeHub() {
 }
 
 // Lista as empresas que existem na base mas não entraram no mapa. Aparece no nível
-// região (todas as da RA) e no nível município (só as dele) — no estado seriam 1.790,
-// o que não ajudaria ninguém.
+// região (todas as da RA) e no nível município (só as dele): no estado a lista inteira
+// não ajudaria ninguém, e o número varia a cada atualização da base.
 const PAGINA_SEM_COORD = 10;
 let listaSemCoord = [];      // as empresas do recorte atual
 let mostradosSemCoord = 0;   // quantas já foram renderizadas
@@ -776,8 +1177,8 @@ function renderizarMaisSemCoord() {
 }
 
 // Lista as empresas que existem na base mas não entraram no mapa. Aparece no nível
-// região (todas as da RA) e no nível município (só as dele) — no estado seriam 1.790,
-// o que não ajudaria ninguém. Começa fechada: é uma ressalva, não o conteúdo principal.
+// região (todas as da RA) e no nível município (só as dele): no estado a lista inteira
+// não ajudaria ninguém, e o número varia a cada atualização da base. Começa fechada: é uma ressalva, não o conteúdo principal.
 function atualizarSemCoord() {
   const bloco = $('#bloco-sem-coord');
   if (nivel === 'estado') { bloco.style.display = 'none'; return; }
@@ -857,8 +1258,44 @@ const TEMAS = {
   hub: {titulo: 'Hub Circular'},
   tratamento: {titulo: 'Tratamento de resíduos'},
   biologico: {titulo: 'Ciclo biológico'},
-  contexto: {titulo: 'Contexto socioeconômico'},
+  reuso: {titulo: 'Reuso e reparo'},
+  contexto: {titulo: 'Contexto do município'},
 };
+
+/* ---------- carga sob demanda dos pontos de reuso ----------
+   Em file:// o fetch é bloqueado pela política de origem do navegador, e a
+   mensagem padrão ("Failed to fetch") não diz nada a quem só abriu o arquivo com
+   dois cliques. Por isso o caso é detectado e explicado. */
+function carregarReuso() {
+  if (reusoCarregado || reusoCarregando) return;
+  const aviso = $('#carregando-reuso');
+  if (location.protocol === 'file:') {
+    aviso.style.display = '';
+    aviso.innerHTML = 'Os pontos de reuso ficam num arquivo separado e o navegador '
+      + 'não permite abri-lo a partir do disco. Publique o mapa, ou rode '
+      + '<code>python3 -m http.server</code> na pasta e acesse por '
+      + '<code>localhost</code>.';
+    return;
+  }
+  reusoCarregando = true;
+  aviso.style.display = '';
+  aviso.textContent = 'Baixando os pontos de reuso…';
+  fetch('pontos_ampliacao.json')
+    .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+    .then(c => {
+      geojsonReuso = expandePontos(c);
+      map.getSource('reuso').setData(geojsonReuso);
+      reusoCarregado = true;
+      aviso.style.display = 'none';
+      aplicarFiltros();
+    })
+    .catch(err => {
+      aviso.style.display = '';
+      aviso.innerHTML = 'Não foi possível baixar <code>pontos_ampliacao.json</code> ('
+        + err.message + '). O arquivo precisa estar na mesma pasta do mapa.';
+    })
+    .finally(() => { reusoCarregando = false; });
+}
 
 function trocarTema(novo) {
   if (novo === tema) return;
@@ -870,19 +1307,25 @@ function trocarTema(novo) {
 
   const ehHub = novo === 'hub';
   const ehCtx = novo === 'contexto';
+  const ehReuso = novo === 'reuso';
   const ehPontos = novo === 'tratamento' || novo === 'biologico';
 
   // hub
   ['ra-fill', 'ra-hachura', 'ra-linha', 'mun-fill', 'mun-hachura', 'mun-linha',
    'mun-zerofalso', 'pontos-hub'].forEach(id => vis(id, false));
   vis('ctx-fill', ehCtx); vis('ctx-linha', ehCtx);
+  if (!ehCtx) vis('coops-pontos', false);
   vis('pontos-tema', ehPontos && modo === 'pontos');
   vis('calor-tema', ehPontos && modo === 'calor');
+  vis('pontos-reuso', ehReuso && modo === 'pontos');
+  vis('calor-reuso', ehReuso && modo === 'calor');
+  sincronizaPictogramas();
 
   if (ehHub) { visibilidadeHub(); }
+  if (ehReuso) { carregarReuso(); aplicarFiltros(); }
   if (ehPontos) {
     map.setPaintProperty('pontos-tema', 'circle-color', novo === 'biologico'
-      ? matchCiclo : (corTrat === 'circular' ? matchCircular : matchCamada));
+      ? matchCiclo : corDoTratamento());
     // no ciclo biológico o raio conta potência: uma usina de 300 MW não pode ter o
     // mesmo peso visual de uma de 0,5 MW
     map.setPaintProperty('pontos-tema', 'circle-radius', novo === 'biologico'
@@ -908,21 +1351,194 @@ function trocarTema(novo) {
 }
 
 /* ================= contexto ================= */
+/* Bloco de resíduos do popup. Mostra sempre a massa e o destino, porque é o que
+   situa o município, e destaca a variável que está pintando o mapa. Campo sem
+   dado é dito como tal, nunca como zero: município que não respondeu ao SINISA
+   não é município com recuperação nula. */
+function blocoResiduos(p) {
+  if (p.rsu_t_dia == null && p.cooperativas == null) return '';
+  const L = [];
+  if (p.rsu_t_dia != null) {
+    L.push(`<b>${num(p.rsu_t_dia, 2)} t/dia</b> de resíduo urbano`
+      + (p.populacao ? ` · ${num(p.rsu_t_dia * 1000 / p.populacao, 2)} kg/hab.dia` : ''));
+  }
+  if (p.iqr_2025 != null) L.push(`aterro com IQR <b>${num(p.iqr_2025, 1)}</b>`);
+  if (p.dispoe_em) {
+    // 'Adamantina - A.P.' no município de Adamantina é aterro particular DENTRO
+    // do próprio território, não disposição em outro município
+    const local = p.dispoe_em.split(' - ')[0].trim();
+    L.push(local.toLowerCase() === String(p.nome).toLowerCase()
+      ? `dispõe em aterro particular no próprio município`
+      : `dispõe em <b>${p.dispoe_em}</b>`);
+  }
+  if (p.respondeu_sinisa === 'sim') {
+    L.push(`coleta seletiva em <b>${num(p.cobertura_seletiva, 1)}%</b> da população`);
+    L.push(`recuperação de <b>${num(p.recuperacao_total, 2)}%</b> do coletado`);
+  } else if (p.respondeu_sinisa === 'nao') {
+    L.push('<i>não respondeu ao SINISA 2024</i>');
+  }
+  L.push(p.cooperativas
+    ? `<b>${p.cooperativas}</b> organização(ões) de catadores`
+    : 'nenhuma organização de catadores cadastrada');
+  return `<hr style="border:0;border-top:1px solid #eee;margin:7px 0">`
+    + L.map(t => `<p class="pop-ano">${t}</p>`).join('');
+}
+
 let varCtx = 'populacao';
+
+/* Escalas do tema Contexto. Uma entrada por variável, em vez do encadeado de
+   ternários que havia aqui: com seis variáveis aquilo fica ilegível e é onde um
+   campo errado passa sem ninguém ver.
+   'log' marca as variáveis cuja distribuição é tão assimétrica que a cor só
+   informa em escala logarítmica — população (de 800 a 11 milhões) e massa de RSU
+   (de 0,5 a 11.553 t/dia). Nas demais a interpolação é linear. */
+const ESCALAS_CTX = {
+  populacao: {campo: 'populacao', log: true,
+    paradas: [[3, '#EDF8E9'], [4, '#BAE4B3'], [4.7, '#74C476'], [5.5, '#31A354'], [7, '#006D2C']]},
+  idhm: {campo: 'idhm',
+    paradas: [[0.60, '#B00020'], [0.68, '#E65100'], [0.74, '#F5C518'], [0.80, '#8BC34A'], [0.86, '#1B5E20']]},
+  // densidade em log: vai de 3,5 hab/km² (Iporanga) a 14.000 (Taboão da Serra),
+  // quatro ordens de grandeza — em escala linear o estado inteiro sairia branco
+  densidade: {campo: 'densidade', log: true,
+    paradas: [[0.7, '#F7FCFD'], [1.3, '#BFD3E6'], [1.9, '#8C96C6'], [2.6, '#8856A7'], [3.4, '#810F7C']]},
+  // pessoal ocupado na indústria: de 0 (4 municípios) a 392.370 (capital), cinco
+  // ordens de grandeza — a escala tem de ser log, como a de densidade
+  industria: {campo: 'industria_po', log: true,
+    paradas: [[1.3, '#FFF7EC'], [2.3, '#FDD49E'], [3.2, '#FC8D59'], [4.1, '#D7301F'], [5.2, '#7F0000']]},
+  rsu: {campo: 'rsu_t_dia', log: true,
+    paradas: [[0, '#FFF5EB'], [1, '#FDD0A2'], [1.7, '#FD8D3C'], [2.5, '#D94801'], [3.5, '#7F2704']]},
+  iqr: {campo: 'iqr_2025',
+    paradas: [[2, '#B00020'], [5, '#E65100'], [7, '#F5C518'], [8.5, '#8BC34A'], [9.5, '#1B5E20']]},
+  seletiva: {campo: 'cobertura_seletiva',
+    paradas: [[0, '#F7F4F9'], [25, '#D4B9DA'], [50, '#C994C7'], [75, '#DF65B0'], [100, '#980043']]},
+  recuperacao: {campo: 'recuperacao_total',
+    paradas: [[0, '#F7FCF0'], [1, '#CCEBC5'], [3, '#7BCCC4'], [8, '#2B8CBE'], [20, '#084081']]},
+  cooperativas: {campo: 'cooperativas', degrau: true,
+    paradas: [[0, '#eeeeee'], [1, '#C7E9C0'], [2, '#74C476'], [4, '#238B45'], [8, '#00441B']]},
+};
+const SEM_DADO = '#e0e0e0';
+
 function aplicarContexto() {
   if (!map.getLayer('ctx-fill')) return;
-  const expr = varCtx === 'idhm'
-    ? ['case', ['==', ['get', 'idhm'], null], '#e0e0e0',
-        ['interpolate', ['linear'], ['get', 'idhm'],
-          0.60, '#B00020', 0.68, '#E65100', 0.74, '#F5C518', 0.80, '#8BC34A', 0.86, '#1B5E20']]
-    : ['case', ['==', ['get', 'populacao'], null], '#e0e0e0',
-        ['interpolate', ['linear'], ['log10', ['max', ['get', 'populacao'], 1]],
-          3, '#EDF8E9', 4, '#BAE4B3', 4.7, '#74C476', 5.5, '#31A354', 7, '#006D2C']];
-  map.setPaintProperty('ctx-fill', 'fill-color', expr);
+  const esc = ESCALAS_CTX[varCtx];
+  const valor = esc.log
+    ? ['log10', ['max', ['get', esc.campo], 1]]
+    : ['get', esc.campo];
+  // 'step' para contagem (número inteiro de cooperativas, sem meio-tom);
+  // 'interpolate' para medidas contínuas
+  const rampa = esc.degrau
+    ? ['step', ['get', esc.campo], esc.paradas[0][1],
+        ...esc.paradas.slice(1).flatMap(([v, c]) => [v, c])]
+    : ['interpolate', ['linear'], valor,
+        ...esc.paradas.flatMap(([v, c]) => [v, c])];
+  map.setPaintProperty('ctx-fill', 'fill-color',
+    ['case', ['==', ['get', esc.campo], null], SEM_DADO, rampa]);
+  // os pontos das cooperativas só fazem sentido sobre o mapa de cooperativas
+  vis('coops-pontos', tema === 'contexto' && varCtx === 'cooperativas');
   document.querySelectorAll('[data-ctxleg]').forEach(e => {
     e.style.display = e.dataset.ctxleg === varCtx ? '' : 'none';
   });
 }
+
+/* ============ pictogramas desenhados no mapa ============
+   O MapLibre não desenha SVG: uma camada `symbol` referencia imagens de bitmap
+   registradas por addImage(). Então cada pictograma é rasterizado uma vez, aqui
+   no navegador, a partir do mesmo <symbol> que a legenda e o popup usam — não há
+   um segundo conjunto de desenhos que possa divergir do primeiro.
+
+   O marcador repete o disco da legenda: círculo na cor da categoria, traço branco
+   por cima. A cor continua sendo o código principal; o ícone acrescenta o "o quê"
+   sem trocar o "qual".
+
+   POR QUE SÓ A PARTIR DE UM ZOOM. No enquadramento do estado um ponto tem 2,6 px
+   de raio: um pictograma ali vira borrão e, pior, 84 mil símbolos sobrepostos
+   apagam a leitura de densidade, que é o que a visão do estado existe para
+   mostrar. Então abaixo de ZOOM_PICTOGRAMA ficam as bolinhas e acima ficam os
+   ícones — as camadas se revezam por minzoom/maxzoom, nunca desenham juntas. */
+const ZOOM_PICTOGRAMA = 11;
+const LADO_PICTOGRAMA = 64;   // px do bitmap; 2x para não serrilhar em tela retina
+
+function svgDoPictograma(tipo, cor) {
+  const sym = document.getElementById('ic-' + tipo);
+  if (!sym) return null;
+  return '<svg xmlns="http://www.w3.org/2000/svg" width="' + LADO_PICTOGRAMA
+    + '" height="' + LADO_PICTOGRAMA + '" viewBox="0 0 24 24">'
+    + '<circle cx="12" cy="12" r="11" fill="' + cor + '" stroke="#fff" stroke-width="1.6"/>'
+    + '<g fill="none" stroke="#fff" stroke-width="2.1" stroke-linecap="round"'
+    + ' stroke-linejoin="round" transform="translate(12 12) scale(.58) translate(-12 -12)">'
+    + sym.innerHTML + '</g></svg>';
+}
+
+function preparaPictogramas() {
+  const tarefas = Object.keys(COR_TIPO).map(tipo => new Promise(resolve => {
+    const svg = svgDoPictograma(tipo, COR_TIPO[tipo]);
+    if (!svg) return resolve(false);
+    const img = new Image(LADO_PICTOGRAMA, LADO_PICTOGRAMA);
+    img.onload = () => {
+      const c = document.createElement('canvas');
+      c.width = c.height = LADO_PICTOGRAMA;
+      c.getContext('2d').drawImage(img, 0, 0, LADO_PICTOGRAMA, LADO_PICTOGRAMA);
+      const dados = c.getContext('2d').getImageData(0, 0, LADO_PICTOGRAMA, LADO_PICTOGRAMA);
+      if (!map.hasImage('pic-' + tipo)) map.addImage('pic-' + tipo, dados, {pixelRatio: 2});
+      resolve(true);
+    };
+    img.onerror = () => resolve(false);
+    img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+  }));
+  return Promise.all(tarefas);
+}
+
+/* Qual pictograma cada ponto usa, como expressão do MapLibre. É a mesma regra de
+   tipoDoPonto() no popup; aqui ela precisa ser expressão porque roda na GPU.
+   Os pontos de reuso têm propriedades enxutas e não trazem camada nem setor, daí
+   o coalesce em tudo. */
+const EXPR_TIPO = ['concat', 'pic-', ['case',
+  ['!=', ['coalesce', ['get', 'reuso'], ''], ''], ['coalesce', ['get', 'reuso'], ''],
+  ['==', ['coalesce', ['get', 'setor'], ''], 'energia'], ['coalesce', ['get', 'ciclo'], ''],
+  ['coalesce', ['get', 'camada'], '']]];
+
+function adicionaCamadasPictograma() {
+  const comum = {
+    'icon-image': EXPR_TIPO,
+    // sem colisão: o MapLibre esconderia os símbolos sobrepostos e, em região
+    // adensada, o mapa ficaria com menos pontos do que o painel diz haver
+    'icon-allow-overlap': true,
+    'icon-ignore-placement': true,
+    // o bitmap tem 64 px a pixelRatio 2, ou seja 32 px de base: estes fatores dão
+    // 17 px no limiar, 23 px em z14 e 30 px em z17, sem ampliar a imagem
+    'icon-size': ['interpolate', ['linear'], ['zoom'],
+                  ZOOM_PICTOGRAMA, 0.52, 14, 0.72, 17, 0.95],
+  };
+  map.addLayer({id: 'pic-tema', type: 'symbol', source: 'pontos',
+                minzoom: ZOOM_PICTOGRAMA, layout: {...comum, visibility: 'none'}});
+  map.addLayer({id: 'pic-reuso', type: 'symbol', source: 'reuso',
+                minzoom: ZOOM_PICTOGRAMA, layout: {...comum, visibility: 'none'}});
+  map.addLayer({id: 'pic-hub', type: 'symbol', source: 'pontos',
+                minzoom: ZOOM_PICTOGRAMA,
+                filter: ['==', ['get', 'municipio_norm'], '__nada__'],
+                layout: {...comum, visibility: 'none'}});
+  // as bolinhas somem onde os pictogramas entram
+  ['pontos-tema', 'pontos-reuso', 'pontos-hub'].forEach(id => {
+    if (map.getLayer(id)) map.setLayerZoomRange(id, 0, ZOOM_PICTOGRAMA);
+  });
+  pictogramasProntos = true;
+  sincronizaPictogramas();
+}
+
+/* Cada camada de pictograma acompanha a bolinha correspondente: mesma
+   visibilidade e mesmo filtro. Chamada sempre que um dos dois muda. */
+function sincronizaPictogramas() {
+  if (!pictogramasProntos) return;
+  const par = {'pic-tema': 'pontos-tema', 'pic-reuso': 'pontos-reuso',
+               'pic-hub': 'pontos-hub'};
+  for (const [pic, bolinha] of Object.entries(par)) {
+    if (!map.getLayer(pic) || !map.getLayer(bolinha)) continue;
+    vis(pic, map.getLayoutProperty(bolinha, 'visibility') !== 'none' && modo === 'pontos');
+    const f = map.getFilter(bolinha);
+    map.setFilter(pic, f === undefined ? null : f);
+  }
+}
+let pictogramasProntos = false;
 
 /* ================= montagem ================= */
 function iniciar() {
@@ -943,6 +1559,23 @@ function iniciar() {
     paint: {'fill-color': '#e0e0e0', 'fill-opacity': 0.8}, layout: {visibility: 'none'}});
   map.addLayer({id: 'ctx-linha', type: 'line', source: 'mun',
     paint: {'line-color': '#fff', 'line-width': 0.5}, layout: {visibility: 'none'}});
+
+  // organizações de catadoras e catadores (SINIR). Entram como camada própria,
+  // separada dos pontos de empresa, porque são outra natureza de agente: o raio
+  // cresce com o número de associados, que é o que mede o porte de uma
+  // cooperativa — não o faturamento, que ela não declara.
+  map.addSource('coops', {type: 'geojson', data: geojsonCoops});
+  map.addLayer({id: 'coops-pontos', type: 'circle', source: 'coops',
+    layout: {visibility: 'none'},
+    paint: {
+      'circle-radius': ['interpolate', ['linear'], ['zoom'],
+        5, ['interpolate', ['linear'], ['coalesce', ['get', 'associados'], 10], 0, 3, 50, 5, 300, 8],
+        11, ['interpolate', ['linear'], ['coalesce', ['get', 'associados'], 10], 0, 6, 50, 11, 300, 20]],
+      'circle-color': '#F57C00',
+      'circle-opacity': 0.85,
+      'circle-stroke-width': 1.2,
+      'circle-stroke-color': '#fff',
+    }});
 
   map.addLayer({id: 'ra-fill', type: 'fill', source: 'ra',
     paint: {'fill-color': matchClasse, 'fill-opacity': OP_CHEIA}});
@@ -977,6 +1610,24 @@ function iniciar() {
     paint: {'circle-color': matchCamada, 'circle-opacity': 0.82,
       'circle-radius': ['interpolate', ['linear'], ['zoom'], 6, 2.6, 10, 4.5, 15, 9],
       'circle-stroke-width': 0.5, 'circle-stroke-color': '#fff'},
+    layout: {visibility: 'none'}});
+
+  // fonte do tema Reuso: entra vazia e recebe os dados no primeiro acesso
+  map.addSource('reuso', {type: 'geojson', data: geojsonReuso});
+  map.addLayer({id: 'calor-reuso', type: 'heatmap', source: 'reuso',
+    paint: {
+      'heatmap-weight': 0.6,
+      'heatmap-intensity': ['interpolate', ['linear'], ['zoom'], 5, 1, 12, 3],
+      'heatmap-radius': ['interpolate', ['linear'], ['zoom'], 5, 14, 12, 34],
+      'heatmap-opacity': ['interpolate', ['linear'], ['zoom'], 5, 0.85, 13, 0.5],
+      'heatmap-color': ['interpolate', ['linear'], ['heatmap-density'],
+        0, 'rgba(0,0,0,0)', 0.2, '#C8E6C9', 0.4, '#81C784', 0.6, '#F9A825',
+        0.8, '#E65100', 1, '#B00020'],
+    }, layout: {visibility: 'none'}});
+  map.addLayer({id: 'pontos-reuso', type: 'circle', source: 'reuso',
+    paint: {'circle-color': matchReuso, 'circle-opacity': 0.8,
+      'circle-radius': ['interpolate', ['linear'], ['zoom'], 6, 2, 10, 3.6, 15, 7.5],
+      'circle-stroke-width': 0.4, 'circle-stroke-color': '#fff'},
     layout: {visibility: 'none'}});
 
   map.addLayer({id: 'pontos-hub', type: 'circle', source: 'pontos',
@@ -1039,6 +1690,15 @@ function iniciar() {
       `<p class="pop-nome">${p.nome}</p><p class="pop-sub">${p.regiao_administrativa}</p>`
       + `<p class="pop-info">${p.populacao ? '<b>' + inteiro(p.populacao) + '</b> habitantes' : 'população não disponível'}`
       + `<span class="pop-ano"> (estimativa ${p.ano_populacao})</span></p>`
+      + (p.densidade ? `<p class="pop-info"><b>${inteiro(Math.round(p.densidade))}</b> hab/km²`
+          + `<span class="pop-ano"> em ${inteiro(Math.round(p.area_km2))} km²</span></p>` : '')
+      + (p.industria_po != null
+          ? `<p class="pop-info"><b>${inteiro(p.industria_po)}</b> ocupados na indústria`
+            + `<span class="pop-ano"> em ${inteiro(p.industria_ul)} unidades (CEMPRE 2024)</span></p>`
+          : (p.industria_sigilo === true || p.industria_sigilo === 'true'
+              ? `<p class="pop-info">indústria <b>sob sigilo estatístico</b>`
+                + `<span class="pop-ano"> — o IBGE não publica o número, o que não quer`
+                + ` dizer que não haja indústria</span></p>` : ''))
       + (p.idhm ? `<p class="pop-info"><b>IDHM ${num(p.idhm, 3)}</b>`
           + `<span class="pop-ano"> (${p.ano_idhm} — o dado municipal mais recente que existe)</span></p>`
           + `<p class="pop-ano">renda ${num(p.idhm_renda,3)} · longevidade ${num(p.idhm_longevidade,3)}`
@@ -1046,21 +1706,57 @@ function iniciar() {
       + `<hr style="border:0;border-top:1px solid #eee;margin:7px 0">`
       + `<p class="pop-info">Serviços circulares: <b>${p.nivel} de 4</b>`
       + ` · <b>${ESTAGIO_NOMES[ESTAGIOS.indexOf(p.estagio)]}</b></p>`
+      + blocoResiduos(p)
     ).addTo(map);
   });
   map.on('mouseleave', 'ctx-fill', () => popRegiao.remove());
 
+  /* ---- interação: cooperativas de catadores ---- */
+  map.on('click', 'coops-pontos', e => {
+    const p = e.features[0].properties;
+    const L = [];
+    if (p.forma) L.push(p.forma + (p.ano ? `, desde ${p.ano}` : ''));
+    if (p.associados) L.push(`<b>${inteiro(p.associados)}</b> associados`);
+    // a capacidade vem vazia quando a declaração não passou no teste de
+    // plausibilidade (ver extrai_sinir.py): melhor não mostrar do que mostrar
+    // 80.000 t/mês numa cooperativa de 23 pessoas
+    if (p.capacidade) L.push(`capacidade de <b>${num(p.capacidade, 0)} t/mês</b>`);
+    if (p.materiais) L.push(`<span class="pop-ano">vende: ${p.materiais}</span>`);
+    if (p.beneficiamento) L.push(`<span class="pop-ano">processa: ${p.beneficiamento}</span>`);
+    if (p.atende) L.push(`<span class="pop-ano">atende também: ${p.atende}</span>`);
+    if (p.log_reversa === 'sim') {
+      L.push('<span class="pop-ano">participa de logística reversa'
+        + (p.credito_lr === 'sim' ? ' e comercializa crédito' : '') + '</span>');
+    }
+    if (p.coordenada === 'estado') {
+      L.push('<span class="pop-ano"><i>coordenada fora do município declarado —'
+        + ' posição aproximada</i></span>');
+    }
+    popPonto.setLngLat(e.lngLat).setHTML(
+      `<p class="pop-nome">${p.nome}</p><p class="pop-sub">${p.municipio}`
+      + (p.cnpj ? ` · ${p.cnpj}` : '') + `</p>`
+      + L.map(t => `<p class="pop-info">${t}</p>`).join('')
+      + `<p class="pop-ano">Fonte: SINIR / MMA</p>`
+    ).addTo(map);
+  });
+  map.on('mouseenter', 'coops-pontos', () => map.getCanvas().style.cursor = 'pointer');
+  map.on('mouseleave', 'coops-pontos', () => map.getCanvas().style.cursor = '');
+
   /* ---- interação: pontos ---- */
-  ['pontos-tema', 'pontos-hub'].forEach(id => {
+  ['pontos-tema', 'pontos-hub', 'pontos-reuso'].forEach(id => {
     map.on('click', id, e => {
       popPonto.setLngLat(e.features[0].geometry.coordinates)
         .setHTML(htmlPonto(e.features[0].properties)).addTo(map);
     });
   });
-  ['ra-fill', 'mun-fill', 'pontos-tema', 'pontos-hub', 'ctx-fill'].forEach(id => {
+  ['ra-fill', 'mun-fill', 'pontos-tema', 'pontos-hub', 'pontos-reuso',
+   'ctx-fill'].forEach(id => {
     map.on('mouseenter', id, () => map.getCanvas().style.cursor = 'pointer');
     map.on('mouseleave', id, () => map.getCanvas().style.cursor = '');
   });
+
+  // os pictogramas no mapa entram depois: dependem de rasterizar os SVGs
+  preparaPictogramas().then(adicionaCamadasPictograma);
 
   atualizarMinimapa();
   map.resize(); map.triggerRepaint();
@@ -1116,16 +1812,29 @@ document.querySelectorAll('[data-corhub]').forEach(b => b.addEventListener('clic
   visibilidadeHub();
 }));
 
-document.querySelectorAll('[data-cor-trat]').forEach(b => b.addEventListener('click', () => {
-  corTrat = b.dataset.corTrat;
-  document.querySelectorAll('[data-cor-trat]').forEach(x => x.classList.toggle('on', x === b));
-  // as camadas continuam filtrando; o que muda é só a cor e qual legenda aparece
+/* Quatro modos de cor no tema Tratamento. A expressão e a legenda saem da MESMA
+   função, para não existir o estado em que o mapa pinta por uma coisa e a legenda
+   explica outra. */
+function corDoTratamento() {
+  return corTrat === 'circular' ? matchCircular
+       : corTrat === 'tipo' ? matchTipo
+       : corTrat === 'porte' ? matchPorte
+       : matchCamada;
+}
+function aplicarCorTrat() {
   $('#leg-circular').style.display = corTrat === 'circular' ? '' : 'none';
-  if (map.getLayer('pontos-tema')) {
-    map.setPaintProperty('pontos-tema', 'circle-color',
-      corTrat === 'circular' ? matchCircular : matchCamada);
+  $('#leg-tipo').style.display = corTrat === 'tipo' ? '' : 'none';
+  $('#leg-porte').style.display = corTrat === 'porte' ? '' : 'none';
+  // as camadas da cadeia só explicam a cor quando a cor É a camada; nos outros
+  // modos elas continuam filtrando, e por isso o bloco permanece visível
+  if (map.getLayer('pontos-tema') && tema === 'tratamento') {
+    map.setPaintProperty('pontos-tema', 'circle-color', corDoTratamento());
   }
-}));
+}
+{
+  const sel = $('#cor-trat');
+  if (sel) sel.addEventListener('change', () => { corTrat = sel.value; aplicarCorTrat(); });
+}
 
 document.querySelectorAll('[data-modo]').forEach(b => b.addEventListener('click', () => {
   modo = b.dataset.modo;
@@ -1133,7 +1842,14 @@ document.querySelectorAll('[data-modo]').forEach(b => b.addEventListener('click'
   const ehPontos = tema === 'tratamento' || tema === 'biologico';
   vis('pontos-tema', ehPontos && modo === 'pontos');
   vis('calor-tema', ehPontos && modo === 'calor');
+  vis('pontos-reuso', tema === 'reuso' && modo === 'pontos');
+  vis('calor-reuso', tema === 'reuso' && modo === 'calor');
+  sincronizaPictogramas();
 }));
+
+/* os checkboxes do reuso refiltram a fonte própria */
+document.querySelectorAll('[data-reuso]').forEach(c =>
+  c.addEventListener('change', aplicarFiltros));
 
 document.querySelectorAll('[data-ctxvar]').forEach(b => b.addEventListener('click', () => {
   varCtx = b.dataset.ctxvar;
@@ -1181,7 +1897,11 @@ if (map.isStyleLoaded()) iniciar(); else map.once('style.load', iniciar);
 
 # decimais formatados em variável separada — encadear .replace('.', ',') na frase
 # inteira trocaria também os pontos finais da prosa
-TOTAL_BASE = 10509
+# Apurado do resultado, nao escrito a mao: a base do CNPJ e atualizada e numero
+# fixo na prosa mente em silencio quando ela muda (ver stats_geocodificacao.py).
+from stats_geocodificacao import apura as _apura_geo
+_GEO = _apura_geo()
+TOTAL_BASE = _GEO['total']
 _pct_geral = f'{100 * total_sem_coord / TOTAL_BASE:.0f}'
 _pct_melhor = f'{melhor_d["pct"]:.1f}'.replace('.', ',')
 _pct_pior = f'{pior_d["pct"]:.1f}'.replace('.', ',')
@@ -1194,31 +1914,58 @@ bloco_vazio = ('' if not n_zeros_falsos else f'''
 _pct_coord = f'{100 * (TOTAL_BASE - total_sem_coord) / TOTAL_BASE:.1f}'.replace('.', ',')
 nota_vies = (
     f'<b>{_pct_coord}% dos estabelecimentos estão no mapa.</b> O Nominatim/OpenStreetMap não '
-    f'localizou 1.790 endereços de cidades pequenas do interior; uma segunda passada por CEP '
-    f'(BrasilAPI, com a coordenada validada contra o polígono do município) recuperou 1.785 '
+    f'localizou {milhar(_GEO["faltou_apos_primeira"])} endereços de cidades pequenas do '
+    f'interior; uma segunda passada por CEP (BrasilAPI, com a coordenada validada contra o '
+    f'polígono do município) recuperou {milhar(_GEO["segunda_passada"])} '
     f'deles. Restam <b>{milhar(total_sem_coord)}</b>. Pontos vindos de CEP têm precisão de '
     f'logradouro, não de número, e o popup os marca como aproximados.')
 
 aba_contexto = '''
       <button class="aba" data-tema="contexto">Contexto
-        <span class="aba-sub">População e IDH</span></button>''' if TEM_CONTEXTO else ''
+        <span class="aba-sub">__SUB_CTX__</span></button>''' if TEM_CONTEXTO else ''
+
+aba_contexto = aba_contexto.replace(
+    '__SUB_CTX__',
+    'População, IDH, resíduos e catadores' if TEM_RESIDUOS else 'População e IDH')
 
 painel_contexto = '''
       <div class="painel-tema" data-tema="contexto" style="display:none">
-        <div class="seg" style="margin-bottom:10px">
+        <div class="secao" style="margin-top:0">Perfil do município</div>
+        <div class="seg" style="margin-bottom:6px">
           <button data-ctxvar="populacao" class="on">População</button>
+          <button data-ctxvar="densidade">Densidade</button>
           <button data-ctxvar="idhm">IDHM</button>
         </div>
+        <!-- segunda fileira: quatro botões não cabem nos 326px do painel -->
+        <div class="seg" style="margin-bottom:10px">
+          <button data-ctxvar="industria">Polos industriais</button>
+        </div>__GRUPO_RES__
         <div class="secao">Escala</div>
         <div data-ctxleg="populacao">
           __LEG_POP__
         </div>
+        <div data-ctxleg="densidade" style="display:none">
+          __LEG_DENS__
+        </div>
         <div data-ctxleg="idhm" style="display:none">
           __LEG_IDH__
         </div>
-        <p class="dica">Passe o mouse por um município para ver população, IDHM e o
-        estágio da cadeia circular ali. É o cruzamento pedido na reunião: onde o vazio
-        circular coincide com menor desenvolvimento humano.</p>
+        <div data-ctxleg="industria" style="display:none">
+          __LEG_IND__
+          <p class="nota">Pessoal ocupado na indústria de transformação (seção C da
+          CNAE), do Cadastro Central de Empresas do IBGE, __ANO_IND__. São
+          __PO_IND__ postos em __UL_IND__ unidades locais no estado.</p>
+          <p class="nota">__SIG_IND__ municípios aparecem em cinza por <b>sigilo
+          estatístico</b>: o IBGE suprime o número quando poucas empresas no município
+          permitiriam identificá-las. Sigilo não é ausência de indústria.</p>
+          <p class="nota">Esta é a camada para ler contra a infraestrutura circular:
+          onde há indústria há geração de resíduo em escala e demanda potencial por
+          material recuperado.</p>
+        </div>__LEGS_RES__
+        <p class="dica">Passe o mouse por um município para ver, de uma vez, população,
+        IDHM, estágio da cadeia circular e — onde há dado — a massa de resíduo que ele
+        gera, para onde ela vai, quanto da população tem coleta seletiva e quanto volta
+        como material.__DICA_FONTE__</p>
         <div class="secao">O que o cruzamento mostra</div>
         __BLOCO_CRUZ__
         <p class="nota">O IDHM municipal é de <b>2010</b> — não por escolha de fonte, mas
@@ -1232,6 +1979,14 @@ leg_pop = ''.join(item_legenda(c, t) for c, t in [
     ('#EDF8E9', 'até 1.000 hab.'), ('#BAE4B3', '1.000 a 10.000'),
     ('#74C476', '10.000 a 50.000'), ('#31A354', '50.000 a 300.000'),
     ('#006D2C', 'mais de 300.000'), ('#e0e0e0', 'sem dado')])
+leg_dens = ''.join(item_legenda(c, t) for c, t in [
+    ('#810F7C', 'mais de 2.500 hab/km²'), ('#8856A7', '400 a 2.500'),
+    ('#8C96C6', '80 a 400'), ('#BFD3E6', '20 a 80'),
+    ('#F7FCFD', 'menos de 20'), ('#e0e0e0', 'sem dado')])
+leg_ind = ''.join(item_legenda(c, t) for c, t in [
+    ('#7F0000', 'mais de 150 mil ocupados'), ('#D7301F', '12 mil a 150 mil'),
+    ('#FC8D59', '1.600 a 12 mil'), ('#FDD49E', '200 a 1.600'),
+    ('#FFF7EC', 'menos de 200'), ('#e0e0e0', 'sob sigilo estatístico')])
 leg_idh = ''.join(item_legenda(c, t) for c, t in [
     ('#1B5E20', 'IDHM 0,86 ou mais — muito alto'), ('#8BC34A', '0,80 a 0,86 — alto'),
     ('#F5C518', '0,74 a 0,80 — médio-alto'), ('#E65100', '0,68 a 0,74 — médio'),
@@ -1247,21 +2002,105 @@ bloco_cruz = ''
 if TEM_CONTEXTO and cruz:
     r_pop = dec(cruz['r_pop'], 2, sinal=True)
     r_idhm = dec(cruz['r_idhm'], 2, sinal=True)
+    r_pop_bruta = dec(cruz['r_pop_bruta'], 2, sinal=True)
     pop0, pop4 = milhar(cruz['pop_med_n0']), milhar(cruz['pop_med_n4'])
     idhm0, idhm4 = dec(cruz['idhm_med_n0'], 3), dec(cruz['idhm_med_n4'], 3)
     bloco_cruz = f'''
     <div class="kpis">
-      <div class="kpi"><b>{r_pop}</b><span>correlação com o tamanho da população</span></div>
+      <div class="kpi"><b>{r_pop}</b><span>correlação com a ordem de grandeza da população</span></div>
       <div class="kpi"><b>{r_idhm}</b><span>correlação com o IDHM</span></div>
     </div>
     <p class="dica">A intuição da reunião era que o vazio circular acompanharia o IDH baixo.
     Acompanha — mas fracamente. O que realmente prevê a presença de infraestrutura é o
     <b>tamanho do município</b>: a população mediana salta de {pop0} habitantes nos
     municípios sem nenhum serviço para {pop4} nos que têm os quatro, enquanto o IDHM médio
-    mal se move ({idhm0} contra {idhm4}). O problema é de <b>escala</b>, não de renda.</p>'''
+    mal se move ({idhm0} contra {idhm4}). O problema é de <b>escala</b>, não de renda.</p>
+    <p class="dica">O {r_pop} é medido sobre o <b>logaritmo</b> da população, porque ela é
+    assimétrica demais para a correlação direta: metade dos municípios tem menos de 13 mil
+    habitantes e a capital tem 11,9 milhões. Sobre o valor cru a correlação cai para
+    {r_pop_bruta}, que mede essa assimetria e não a relação. O que separa os municípios não
+    é ter 10 mil ou 12 mil habitantes, é ter 10 mil ou 100 mil.</p>'''
+
+grupo_res = legs_res = ''
+if TEM_RESIDUOS:
+    grupo_res = """
+        <div class="secao">Resíduos e serviço público</div>
+        <div class="seg" style="margin-bottom:6px">
+          <button data-ctxvar="rsu">Massa de RSU</button>
+          <button data-ctxvar="iqr">Qualidade do aterro</button>
+        </div>
+        <div class="seg" style="margin-bottom:10px">
+          <button data-ctxvar="seletiva">Coleta seletiva</button>
+          <button data-ctxvar="recuperacao">Recuperação</button>
+          <button data-ctxvar="cooperativas">Cooperativas</button>
+        </div>"""
+
+    leg_rsu = ''.join(item_legenda(c, t) for c, t in [
+        ('#7F2704', 'mais de 3.000 t/dia'), ('#D94801', '300 a 3.000'),
+        ('#FD8D3C', '50 a 300'), ('#FDD0A2', '10 a 50'),
+        ('#FFF5EB', 'até 10 t/dia'), ('#e0e0e0', 'sem dado')])
+    leg_iqr = ''.join(item_legenda(c, t) for c, t in [
+        ('#1B5E20', 'IQR 9,5 ou mais — adequado'), ('#8BC34A', '8,5 a 9,5 — adequado'),
+        ('#F5C518', '7,0 a 8,5 — limite da adequação'),
+        ('#E65100', '5,0 a 7,0 — inadequado'), ('#B00020', 'abaixo de 5,0 — crítico'),
+        ('#e0e0e0', 'dispõe fora do estado, sem IQR')])
+    leg_sel = ''.join(item_legenda(c, t) for c, t in [
+        ('#980043', '100% da população atendida'), ('#DF65B0', '75% a 100%'),
+        ('#C994C7', '50% a 75%'), ('#D4B9DA', '25% a 50%'),
+        ('#F7F4F9', 'abaixo de 25%'), ('#e0e0e0', 'não respondeu ao SINISA')])
+    leg_rec = ''.join(item_legenda(c, t) for c, t in [
+        ('#084081', '20% ou mais do coletado'), ('#2B8CBE', '8% a 20%'),
+        ('#7BCCC4', '3% a 8%'), ('#CCEBC5', '1% a 3%'),
+        ('#F7FCF0', 'abaixo de 1%'), ('#e0e0e0', 'não respondeu ao SINISA')])
+    leg_coop = ''.join(item_legenda(c, t) for c, t in [
+        ('#00441B', '8 ou mais organizações'), ('#238B45', '4 a 7'),
+        ('#74C476', '2 ou 3'), ('#C7E9C0', '1 organização'),
+        ('#eeeeee', 'nenhuma cadastrada no SINIR')])
+    legs_res = f"""
+        <div data-ctxleg="rsu" style="display:none">{leg_rsu}
+          <p class="nota">Massa de resíduo sólido urbano gerada por dia, do
+          Inventário Estadual da CETESB (edição 2025). A soma dos 645 municípios
+          dá 41.017 t/dia, contra 41.083 t/dia declaradas no próprio inventário —
+          diferença de 0,16%, de arredondamento.</p>
+        </div>
+        <div data-ctxleg="iqr" style="display:none">{leg_iqr}
+          <p class="nota">IQR — Índice de Qualidade de Aterro de Resíduos, medido
+          pela CETESB em fiscalização, não declarado pelo município.
+          <b>337 municípios (52,2%) dispõem o resíduo fora do próprio
+          território</b>: nesses, a nota é a do aterro que recebe.</p>
+        </div>
+        <div data-ctxleg="seletiva" style="display:none">{leg_sel}
+          <p class="nota">Percentual da população com coleta seletiva, declarado
+          ao SINISA (ano-base 2024). 616 dos 645 municípios responderam;
+          <b>269 declararam cobertura zero</b>.</p>
+        </div>
+        <div data-ctxleg="recuperacao" style="display:none">{leg_rec}
+          <p class="nota">Quanto do resíduo coletado volta como material —
+          recicláveis secos mais orgânicos. A mediana paulista é <b>0,5%</b> e a
+          média 2,8%: é o indicador que mostra o tamanho real do desafio.</p>
+        </div>
+        <div data-ctxleg="cooperativas" style="display:none">{leg_coop}
+          <p class="nota">Organizações de catadoras e catadores cadastradas no
+          SINIR: 212 em São Paulo, em 110 municípios. Os outros
+          <b>535 municípios (82,9%) não têm nenhuma</b> cadastrada.</p>
+        </div>"""
+
+painel_contexto = painel_contexto.replace('__DICA_FONTE__', (
+    ' As duas primeiras linhas do seletor vêm de cadastro (IBGE, Ipeadata); as de'
+    ' resíduos vêm de fiscalização da CETESB e de declaração do município ao SINISA,'
+    ' que nem sempre concordam — por isso o popup mostra as duas.'
+) if TEM_RESIDUOS else '')
 
 painel_contexto = (painel_contexto.replace('__LEG_POP__', leg_pop)
+                   .replace('__LEG_DENS__', leg_dens)
+                   .replace('__LEG_IND__', leg_ind)
+                   .replace('__ANO_IND__', ANO_IND)
+                   .replace('__PO_IND__', milhar(PO_IND))
+                   .replace('__UL_IND__', milhar(UL_IND))
+                   .replace('__SIG_IND__', str(SIG_IND))
                    .replace('__LEG_IDH__', leg_idh)
+                   .replace('__GRUPO_RES__', grupo_res)
+                   .replace('__LEGS_RES__', legs_res)
                    .replace('__BLOCO_CRUZ__', bloco_cruz))
 
 HTML = '''<!DOCTYPE html>
@@ -1270,8 +2109,8 @@ HTML = '''<!DOCTYPE html>
 <meta charset="utf-8">
 <title>Mapa da Economia Circular — Estado de São Paulo</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<link href="https://unpkg.com/maplibre-gl@4/dist/maplibre-gl.css" rel="stylesheet">
-<script src="https://unpkg.com/maplibre-gl@4/dist/maplibre-gl.js"></script>
+<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+<style>__CSS_MAPLIBRE__</style>
 <style>__CSS__</style>
 </head>
 <body>
@@ -1285,14 +2124,23 @@ HTML = '''<!DOCTYPE html>
       <button class="aba ativa" data-tema="hub">Hub Circular
         <span class="aba-sub">Maturidade por região</span></button>
       <button class="aba" data-tema="tratamento">Tratamento de resíduos
-        <span class="aba-sub">5 camadas combináveis</span></button>
+        <span class="aba-sub">7 camadas combináveis</span></button>
       <button class="aba" data-tema="biologico">Ciclo biológico
-        <span class="aba-sub">Compostagem, biogás e biomassa</span></button>__ABA_CTX__
+        <span class="aba-sub">Compostagem, biogás e biomassa</span></button>
+      <button class="aba" data-tema="reuso">Reuso e reparo
+        <span class="aba-sub">__N_REUSO__ oficinas e usados</span></button>__ABA_CTX__
     </nav></div>
   </header>
 
   <div id="corpo">
+    __SIMBOLOS__
     <div id="map"></div>
+    <div id="aviso-basemap">
+      <b>Mapa de base indisponível aqui.</b> Este ambiente bloqueia requisições a
+      outros domínios, então o fundo cartográfico (ruas, rótulos de cidade, estados
+      vizinhos) não carregou. Os limites de município e de região, os pontos e todos
+      os dados são desta própria página e continuam completos.
+    </div>
     <div id="norte" title="Norte geográfico">
       <svg viewBox="0 0 24 24" aria-hidden="true">
         <path d="M12 2 L15.4 13 L12 10.8 L8.6 13 Z" fill="#1B5E20"/>
@@ -1371,16 +2219,40 @@ HTML = '''<!DOCTYPE html>
           </div>
           <div class="kpis" id="contagem"></div>
           <div class="secao">Colorir por</div>
-          <div class="seg" style="margin-bottom:4px">
-            <button data-cor-trat="camada" class="on">Camada da cadeia</button>
-            <button data-cor-trat="circular">Categoria circular</button>
-          </div>
+          <!-- era um segmento de 2 botões; com 4 opções eles não cabem na lateral,
+               e um select cresce sem quebrar o layout -->
+          <select class="ctrl" id="cor-trat" style="margin-bottom:4px">
+            <option value="camada" selected>Camada da cadeia</option>
+            <option value="circular">Categoria circular (ISO 59000)</option>
+            <option value="tipo">Tipo de organização</option>
+            <option value="porte">Porte da empresa</option>
+          </select>
           <div id="leg-circular" style="display:none">
             <div class="secao">Categoria circular (ISO 59000)</div>
             __LEG_CIRCULAR__
-            <p class="nota">Reuso, remanufatura e logística reversa aparecem com zero porque
-            <b>não têm CNAE próprio</b> na Receita Federal — a ausência é estrutural da fonte,
-            não falha de coleta.</p>
+            <p class="nota">As seis categorias da ISO 59000 têm CNAE próprio na Receita
+            Federal. Versões anteriores deste mapa afirmavam o contrário para reuso,
+            remanufatura e logística reversa: era um recorte de 10 CNAEs que cobria só a
+            cadeia de resíduo sólido, não uma ausência da fonte.</p>
+          </div>
+          <div id="leg-tipo" style="display:none">
+            <div class="secao">Tipo de organização</div>
+            __LEG_TIPO__
+            <p class="nota">Derivado da natureza jurídica. <b>99,5% são empresas
+            privadas</b> e 92,7% são microempresas — a economia circular formal de São
+            Paulo é micro e privada, não uma rede de cooperativas ou de programas
+            públicos. As __N_COOP__ cooperativas, forma jurídica da maioria das
+            organizações de catadores, estão destacadas em rosa.</p>
+            <p class="nota">Academia não aparece: universidade não se cadastra com CNAE
+            de resíduo nem de reparo. Mapeá-la exige outra fonte, como o Diretório de
+            Grupos de Pesquisa do CNPq.</p>
+          </div>
+          <div id="leg-porte" style="display:none">
+            <div class="secao">Porte da empresa</div>
+            __LEG_PORTE__
+            <p class="nota">Porte é o dado oficial do cadastro. O escopo pedia
+            "piloto / regional / estadual", que é alcance de iniciativa — isso o cadastro
+            não tem, e microempresa não é sinônimo de piloto.</p>
           </div>
           <div id="bloco-camadas">
           <div class="secao">Camadas (combináveis)</div>
@@ -1411,6 +2283,33 @@ HTML = '''<!DOCTYPE html>
           O estado soma __MW_TOTAL__ MW em operação — a esmagadora maioria de bagaço
           de cana, no cinturão canavieiro do interior.</p>
         </div>
+
+        <!-- ---------- REUSO E REPARO ---------- -->
+        <div class="painel-tema" data-tema="reuso" style="display:none">
+          <div class="filtro-linha">
+            <select class="ctrl filtro-ra"><option value="">Todas as regiões</option>__OPCOES_RA__</select>
+          </div>
+          <div class="seg" style="margin-bottom:4px">
+            <button data-modo="pontos" class="on">Pontos</button>
+            <button data-modo="calor">Densidade</button>
+          </div>
+          <div class="kpis" id="contagem-reuso"></div>
+          <div id="carregando-reuso" class="nota" style="display:none">
+            Baixando os pontos de reuso…</div>
+          <div class="secao">Atividade (combinável)</div>
+          __CHK_REUSO__
+          <p class="dica">Prolongar a vida de um produto em uso é estratégia circular de
+          primeira ordem (R3 reuso / R4 reparo). São __N_REUSO__ estabelecimentos — quatro
+          vezes a base de resíduos inteira —, e é por isso que vivem em tema separado:
+          ligados junto com o resto, afogariam visualmente a infraestrutura de resíduo.</p>
+          <p class="nota">Não entram no índice de maturidade, que mede especificamente a
+          cadeia de resíduo sólido. Oficina de bicicleta é economia circular, mas não é
+          infraestrutura de coleta ou reciclagem.</p>
+          <p class="nota">Fica de fora o CNAE 9511-8/00 (reparação de computadores):
+          55.913 estabelecimentos em que a amostra mostrou predomínio de prestador de
+          serviço de TI, não de oficina de conserto. A decisão está registrada no código
+          e é revisável.</p>
+        </div>
         __PAINEL_CTX__
 
       </div>
@@ -1424,13 +2323,20 @@ HTML = '''<!DOCTYPE html>
 js = (JS
       .replace('__RA__', json.dumps(geojson_ra, ensure_ascii=False))
       .replace('__MUN__', json.dumps(geojson_mun, ensure_ascii=False))
-      .replace('__PONTOS__', json.dumps(D['pontos'], ensure_ascii=False))
+      .replace('__PONTOS__', json.dumps(compacta(D['pontos']), ensure_ascii=False))
+      .replace('__COOPS__', json.dumps(geojson_coops, ensure_ascii=False))
       .replace('__MATCH_CLASSE__', json.dumps(match_classe))
       .replace('__MATCH_ESTAGIO__', json.dumps(match_estagio))
       .replace('__MATCH_CAMADA__', json.dumps(match_camada))
       .replace('__MATCH_MATERIAL__', json.dumps(match_material))
       .replace('__MATCH_CICLO__', json.dumps(match_ciclo))
       .replace('__MATCH_CIRCULAR__', json.dumps(match_circular))
+      .replace('__MATCH_REUSO__', json.dumps(match_reuso))
+      .replace('__MATCH_TIPO__', json.dumps(match_tipo))
+      .replace('__MATCH_PORTE__', json.dumps(match_porte))
+      .replace('__N_CAMADAS__', str(len(CAMADAS)))
+      .replace('__CNAE_DESC__', json.dumps(CNAE_DESC, ensure_ascii=False))
+      .replace('__COR_TIPO__', json.dumps(COR_TIPO, ensure_ascii=False))
       .replace('__SEM_COORD__', json.dumps(D['sem_coordenada'], ensure_ascii=False))
       .replace('__MINI_W__', str(MINI_W)).replace('__MINI_H__', str(MINI_H))
       .replace('__MINIS__', json.dumps(MINIS, ensure_ascii=False))
@@ -1441,6 +2347,8 @@ js = (JS
       .replace('__TEM_CONTEXTO__', 'true' if TEM_CONTEXTO else 'false'))
 
 html = (HTML
+        .replace('__CSS_MAPLIBRE__', open(CSS_MAPLIBRE, encoding='utf-8').read())
+        .replace('__SIMBOLOS__', simbolos())
         .replace('__CSS__', CSS)
         .replace('__ABA_CTX__', aba_contexto)
         .replace('__PAINEL_CTX__', painel_contexto)
@@ -1450,6 +2358,11 @@ html = (HTML
         .replace('__LEG_PINS__', leg_pins)
         .replace('__MINI_W__', str(MINI_W)).replace('__MINI_H__', str(MINI_H))
         .replace('__LEG_CIRCULAR__', leg_circular)
+        .replace('__LEG_TIPO__', leg_tipo)
+        .replace('__LEG_PORTE__', leg_porte)
+        .replace('__CHK_REUSO__', chk_reuso)
+        .replace('__N_REUSO__', milhar(N_REUSO))
+        .replace('__N_COOP__', milhar(N_COOP))
         .replace('__BLOCO_VAZIO__', bloco_vazio)
         .replace('__NOTA_VIES__', nota_vies)
         .replace('__CHK_CAMADAS__', chk_camadas)
@@ -1462,3 +2375,14 @@ html = (HTML
 with open(SAIDA, 'w', encoding='utf-8') as f:
     f.write(html)
 print(f'-> {SAIDA} ({round(os.path.getsize(SAIDA)/1024/1024, 2)} MB)')
+
+# Os pontos de reuso vão num arquivo ao lado, baixado só quando o tema é aberto.
+# Precisa ser publicado JUNTO com o index.html, na mesma pasta — sem ele o tema
+# Reuso abre vazio e mostra o aviso de arquivo ausente.
+with open(SAIDA_REUSO, 'w', encoding='utf-8') as f:
+    json.dump(compacta(D['pontos_reuso']), f, ensure_ascii=False)
+print(f'-> {SAIDA_REUSO} ({round(os.path.getsize(SAIDA_REUSO)/1024/1024, 2)} MB, '
+      f'{N_REUSO} pontos de reuso, carregados sob demanda)')
+if N_REUSO == 0:
+    print('   AVISO: nenhum ponto de reuso. A base de ampliação foi enriquecida? '
+          '(geocodifica_cep.py -> enriquece.py)')
