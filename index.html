@@ -2136,6 +2136,41 @@ if (MODO_TOTEM) {
   rearmar();
 }
 
+/* ================= vista por URL =================
+   ?tema=hub|tratamento|biologico|reuso|contexto   e   ?modo=pontos|calor
+
+   Existe por causa das páginas da primeira entrega. `mapa_calor.html` passou a
+   redirecionar para cá, e jogar quem clicou em "Mapa de calor" na tela inicial
+   do Hub faria a pessoa concluir que o recurso foi removido — ela precisa cair
+   no mapa de calor, não no mapa.
+
+   Aplica CLICANDO nos próprios botões em vez de reimplementar a troca: assim a
+   aba, a legenda, os filtros e os pictogramas passam exatamente pelo caminho do
+   clique humano, e este bloco não precisa ser mantido em sincronia com
+   trocarTema() nem com o manipulador de [data-modo]. O preço é depender do DOM
+   dos botões, que é mais estável aqui do que a lógica que eles disparam.
+
+   O botão de modo existe em três painéis (tratamento, biológico e reuso), e só
+   o do tema ativo está visível — por isso o offsetParent, depois do clique na
+   aba. Tema sem botão de modo (Hub, Contexto) simplesmente ignora ?modo. */
+function vistaDaURL() {
+  const t = _par.get('tema');
+  if (t) {
+    const aba = document.querySelector('.aba[data-tema="' + t + '"]');
+    if (aba) aba.click();
+  }
+  const m = _par.get('modo');
+  if (m) {
+    const bt = [...document.querySelectorAll('[data-modo="' + m + '"]')]
+                 .find(b => b.offsetParent !== null);
+    if (bt) bt.click();
+  }
+}
+if (_par.has('tema') || _par.has('modo')) {
+  if (map.loaded()) vistaDaURL();
+  else map.once('load', vistaDaURL);
+}
+
 $('#ver-estado').addEventListener('click', () => {
   popPonto.remove(); popRegiao.remove();
   // no Hub precisa subir o nível, senão o mapa mostra o estado e o painel

@@ -7,9 +7,11 @@ para o evento, onde a pergunta chega de pé e sem tempo.
 
 Por que ele existe, se já há um relatório de entrega: porque o relatório
 descreve o PRODUTO, e esta folha descreve o ACESSO. São perguntas de momentos
-diferentes — uma antes de abrir o mapa, a outra depois. E porque há seis
-endereços no ar, quatro deles de uma entrega anterior que continua publicada:
-sem uma folha que diga qual é qual, alguém abre o mapa de junho no telão.
+diferentes — uma antes de abrir o mapa, a outra depois. E porque há vários
+endereços no ar, incluindo quatro da primeira entrega que não foram apagados
+para não quebrar links antigos — desde 29/11/2026 eles redirecionam para o mapa
+atual (ver gerar_redirecionamentos.py), mas quem recebeu um link antigo merece
+saber o que aconteceu com ele.
 
 Todos os números são medidos na hora, dos mesmos arquivos que o mapa publicado
 lê — mesma regra dos outros geradores deste projeto.
@@ -80,6 +82,13 @@ N_TOTAL = N_RESIDUOS + N_AMPLIACAO + N_ENERGIA + N_REUSO
 N_FORA = len(D['sem_coordenada'])
 N_MUN = A['total_municipios']
 N_RA = len(A['servicos_por_ra'])
+
+# Quantos estabelecimentos a primeira entrega mostrava. Vem medido do commit
+# congelado pela MESMA função que gera os redirecionamentos, e não de um número
+# digitado aqui: assim o guia e as páginas de redirecionamento não podem
+# divergir, e nenhum dos dois pode envelhecer sem avisar.
+from gerar_redirecionamentos import confere_numero_antigo
+N_PRIMEIRA_ENTREGA = confere_numero_antigo()
 
 # data-base do cadastro, lida do nome do arquivo — nunca digitada
 _cad = sorted(glob.glob('cadastro_empresas_*.csv'))
@@ -268,29 +277,30 @@ P('A pessoa que vai <b>usar</b> o mapa no dia a dia, a que precisa do <b>argumen
   'município, e quem audita não precisa do passo a passo de navegação. Os quatro documentos '
   'repetem pouco e se citam entre si.')
 
-P('3. Quatro páginas da primeira entrega continuam no ar', h2)
-P('Este é o ponto que pede atenção. A entrega de julho/2026 publicou páginas próprias, que '
-  '<b>não foram apagadas</b> — links antigos, em e-mails e apresentações, continuariam '
-  'quebrando se sumissem. Mas elas estão <b>congeladas na base daquela época</b> e não '
-  'recebem correção: mostram cerca de dez mil estabelecimentos, contra os '
-  f'{milhar(N_TOTAL)} de hoje, e não têm as correções de método feitas desde então.')
+P('3. Os quatro endereços da primeira entrega agora levam ao mapa atual', h2)
+P('A entrega de julho/2026 publicou páginas próprias, com uma base de '
+  f'<b>{milhar(N_PRIMEIRA_ENTREGA)}</b> estabelecimentos — contra os {milhar(N_TOTAL)} de hoje. '
+  'Elas <b>não foram apagadas</b>, porque links antigos circularam em e-mail e apresentação e '
+  'um deles está citado no próprio documento de escopo: apagar devolveria erro a quem '
+  'clicasse. Em <b>29/11/2026</b> cada uma passou a <b>redirecionar</b> para o equivalente '
+  'atual. O endereço continua respondendo e o número desatualizado saiu de circulação.')
 tabela([
-    [Paragraph('Página antiga', cel_b), Paragraph('Situação', cel_b)],
+    [Paragraph('Endereço antigo', cel_b), Paragraph('Para onde leva agora', cel_b)],
     [Paragraph('<font face="Courier">mapa_calor.html</font>', cel),
-     Paragraph('Mapa de calor da primeira entrega. O tema <b>Tratamento de resíduos</b> do mapa '
-               'atual tem o mesmo recurso, no botão "Densidade", com a base corrigida', cel)],
+     Paragraph('Abre o mapa já no botão <b>Densidade</b> da aba <b>Tratamento de resíduos</b> — '
+               'o mesmo recurso, com a base corrigida', cel)],
     [Paragraph('<font face="Courier">mapa_economia_circular.html</font>', cel),
-     Paragraph('Primeira versão do mapa de pontos. Substituída pela aba <b>Tratamento</b>', cel)],
+     Paragraph('Abre a aba <b>Tratamento de resíduos</b>, que substituiu aquele mapa de pontos '
+               'e agora tem sete camadas combináveis', cel)],
     [Paragraph('<font face="Courier">mapa_hub_circular.html</font>', cel),
-     Paragraph('Primeira versão do Hub por região. Substituída pela aba <b>Hub Circular</b>, com '
-               'drill-down até a empresa', cel)],
+     Paragraph('Abre a aba <b>Hub Circular</b>, que substituiu aquele Hub e detalha até a '
+               'empresa', cel)],
     [Paragraph('<font face="Courier">relatorio_mapa_economia_circular.pdf</font>', cel),
-     Paragraph('Relatório da primeira entrega. Substituído pelo <b>relatório de entrega</b> '
-               'listado na página anterior', cel)],
+     Paragraph('PDF não redireciona. Virou um <b>aviso de uma página</b> com link clicável para '
+               'os documentos atuais; o original fica no histórico do repositório', cel)],
 ], [6.2 * cm, 10.2 * cm])
-P('<b>No evento, use apenas os dois endereços da primeira tabela.</b> Se alguém abrir uma '
-  'página antiga e estranhar o número, é por isso — e a explicação honesta é que a base '
-  'cresceu e o método foi corrigido, o que está detalhado no relatório de atualização.', alerta)
+P('<b>No evento, use os dois endereços da primeira tabela.</b> Os antigos funcionam, mas '
+  'passam por um redirecionamento — num telão, um piscar a menos é um risco a menos.', alerta)
 
 # ============================================================ 4. CAPTAÇÃO
 story.append(PageBreak())

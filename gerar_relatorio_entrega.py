@@ -869,18 +869,6 @@ topico('<b>Levar o mapa também num notebook</b>, além do totem. Se o totem fal
        'a conversa pedir uma região específica, o mapa no notebook responde mais rápido do que '
        'um totem de toque — e o endereço é o mesmo, sem o <font face="Courier">?totem</font>.')
 
-P('Próximos passos sugeridos', h1)
-topico('<b>Levar a divergência SINISA × CETESB aos municípios</b>: os 139 municípios cuja massa '
-       'declarada diverge mais de 2× da medida em fiscalização são uma lista acionável. Ou o dado '
-       'declarado está errado, ou existe fluxo que a fiscalização não enxerga — as duas respostas '
-       'interessam ao programa.')
-topico('<b>Usar os 535 municípios sem cooperativa cadastrada</b> (82,9% do estado) como recorte de '
-       'política: é onde a inclusão de catadores prevista na Política Nacional de Resíduos Sólidos '
-       'não tem agente organizado para acontecer.')
-topico('<b>Levar o achado de escala para a discussão de política</b>: se o desafio é escala e não '
-       'renda, os consórcios intermunicipais passam a ser o eixo da recomendação.')
-topico('<b>Coleta primária</b>, por questionário, para o que nenhuma fonte pública contém: tipo de '
-       'organização, porte, estágio de maturidade de cada iniciativa e impacto.')
 espaco(14)
 P('Documentos complementares', h2)
 P('Dois documentos aprofundam pontos deste relatório, e ambos estão publicados junto com o mapa:')
