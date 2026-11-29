@@ -16,9 +16,10 @@ Então a ampliação vive em arquivo próprio. O que já foi revisado continua
 valendo sem reauditoria, e o que é novo é contado à parte, explicitamente.
 
 A separação também é conceitual: o índice de maturidade mede a CADEIA DE
-RESÍDUO SÓLIDO (coleta, reciclagem, tratamento, orgânicos). Oficina de conserto
-de bicicleta é economia circular, mas não é infraestrutura de resíduo e não
-deve entrar nessa conta.
+RESÍDUO SÓLIDO (coleta, reciclagem, tratamento, orgânicos). Uma sapataria é
+economia circular, mas não é infraestrutura de resíduo e não deve entrar nessa
+conta. (O exemplo era oficina de bicicleta até 26/11/2026, quando o grupo saiu
+do recorte — ver cnaes_circulares.py.)
 
 SAÍDA
   empresas_sp_ampliacao_<data>.csv — mesmo schema do empresas_sp_circular.csv,

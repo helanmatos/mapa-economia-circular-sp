@@ -97,7 +97,7 @@ CICLOS = {
 # São 60 mil estabelecimentos, quatro vezes a base de resíduos inteira. Entram em
 # tema separado por dois motivos: não são infraestrutura de resíduo (não contam no
 # índice de maturidade) e, ligados por padrão, afogariam visualmente todo o resto.
-# Os 11 CNAEs são agrupados em seis baldes legíveis — a lista crua de CNAE não diz
+# Os 10 CNAEs são agrupados em cinco baldes legíveis — a lista crua de CNAE não diz
 # nada a quem lê o mapa.
 REUSO_GRUPOS = {
     'eletro': {'nome': 'Eletroeletrônicos e comunicação', 'cor': '#1565C0',
@@ -111,15 +111,13 @@ REUSO_GRUPOS = {
                  'desc': 'Reparo de objetos pessoais'},
     'mobiliario': {'nome': 'Mobiliário', 'cor': '#6D4C41',
                    'cnaes': ('9529105',), 'desc': 'Reparo de móveis'},
-    'mobilidade': {'nome': 'Bicicletas e não-motorizados', 'cor': '#2E7D32',
-                   'cnaes': ('9529104',), 'desc': 'Reparo de bicicletas'},
     'outros_reparo': {'nome': 'Outros objetos domésticos', 'cor': '#757575',
                       'cnaes': ('9529199',), 'desc': 'Reparo não especificado'},
 }
 CNAE_PARA_REUSO = {c: k for k, v in REUSO_GRUPOS.items() for c in v['cnaes']}
 
 # ---------------------------------------------------------------- conferências
-# As agrupações acima existem para a INTERFACE (seis baldes legíveis em vez de 11
+# As agrupações acima existem para a INTERFACE (cinco baldes legíveis em vez de 10
 # CNAEs crus; duas camadas novas no tema Tratamento). Elas repetem CNAEs que já
 # estão em cnaes_circulares.py, e repetição sem trava vira divergência: bastaria
 # alguém incluir um CNAE lá e esquecer de agrupá-lo aqui para o ponto existir na
@@ -183,6 +181,40 @@ for _c in sorted(_AMPLIACAO):
 COLS_CAD = ['razao_social', 'tipo_organizacao', 'porte']
 
 
+def precisao(status):
+    """Quão perto da porta está a coordenada deste ponto. Vai para o popup.
+
+    Até 26/11/2026 o mapa dizia que ponto vindo de CEP tinha "precisão de
+    logradouro". Era FALSO, e a medição daquele dia mostrou o tamanho do engano:
+    a BrasilAPI devolve o CENTRO DO MUNICÍPIO para quase todo CEP — 45.264 CEPs
+    da base caem em 880 coordenadas, e os 12.025 CEPs da capital devolvem todos
+    a Praça da Sé. Dizer "logradouro" ali era prometer uma precisão que o dado
+    nunca teve.
+
+    São três níveis de verdade diferentes, e o popup precisa separá-los:
+      'num'  endereço completo achado no Nominatim — a porta
+      'rua'  só o logradouro foi achado (coleta de 27/11/2026 nas 58 mil
+             oficinas de reuso) — a rua certa, o número não
+      'area' nada foi achado e sobrou o CEP, consultado no PRÓPRIO Nominatim
+             (cep_aproximado): o ponto é o centro da área que o OSM conhece para
+             aquele CEP — 1.062 pontos em 527 coordenadas, resolução de verdade,
+             embora 76% deles sejam CEP geral de município e aí caiam na cidade
+      'cep'  nada foi achado e sobrou o CEP de uma API de CEP (BrasilAPI,
+             AwesomeAPI): esse é o centro do MUNICÍPIO, e continua sendo mesmo
+             quando o CEP é de uma rua só — 2.578 pontos em 385 coordenadas
+    """
+    s = status or ''
+    if s.startswith('endereco'):
+        return 'num'
+    if s.startswith('logradouro'):
+        return 'rua'
+    if s == 'cep_aproximado':
+        return 'area'
+    if s.startswith('cep'):
+        return 'cep'
+    return ''
+
+
 def props_empresa(d):
     """Nome exibido + dados da empresa, prontos para o popup.
 
@@ -234,9 +266,7 @@ def carrega(con=None):
                 'endereco': (f"{d['tipo_logradouro']} {d['logradouro']}, {d['numero']} - "
                              f"{d['bairro']}, {d['municipio']}"),
                 'municipio': d['municipio'],
-                # todo ponto vindo de CEP é do logradouro, não do número — o mapa
-                # precisa dizer isso em vez de fingir precisão de porta
-                'aprox': d['geocode_status'].startswith('cep'),
+                'aprox': precisao(d['geocode_status']),
                 'ra': d['regiao_administrativa'] or '',
                 'municipio_norm': chave(d['municipio']),
                 'mw': 0,
@@ -269,7 +299,9 @@ def carrega(con=None):
                 'detalhe': d['combustivel_detalhe'],
                 'endereco': d['municipio'],
                 'municipio': d['municipio'],
-                'aprox': False,
+                # a ANEEL traz coordenada própria da usina (239 usinas em 233
+                # pontos distintos), então não há aproximação a declarar
+                'aprox': '',
                 'ra': d['regiao_administrativa'] or '',
                 'municipio_norm': chave(d['municipio']),
                 'mw': mw,
@@ -303,7 +335,7 @@ def carrega(con=None):
                 'endereco': (f"{d['tipo_logradouro']} {d['logradouro']}, {d['numero']} - "
                              f"{d['bairro']}, {d['municipio']}"),
                 'municipio': d['municipio'],
-                'aprox': (d['geocode_status'] or '').startswith('cep'),
+                'aprox': precisao(d['geocode_status']),
                 'ra': d['regiao_administrativa'] or '',
             }
             if grupo:
@@ -340,11 +372,24 @@ def carrega(con=None):
     # avisar que somem, o app lista quais são — 83% não têm nome fantasia, então o
     # CNPJ e o endereço é que tornam a lista utilizável (dá para conferir na Receita
     # ou corrigir a mão).
+    # o CEP entra para que se possa distinguir os dois motivos de um
+    # estabelecimento ficar fora do mapa: CEP sem coordenada em fonte nenhuma, ou
+    # coordenada de CEP descartada por cair fora do polígono do município
     cols_nc = ['cnpj', 'nome_fantasia', 'cnae_principal', 'tipo_logradouro', 'logradouro',
-               'numero', 'bairro', 'municipio', 'regiao_administrativa', 'geocode_status']
+               'numero', 'bairro', 'municipio', 'regiao_administrativa', 'geocode_status',
+               'cep']
+    # As DUAS bases do mapa principal entram aqui. Até 27/11/2026 só a de resíduos
+    # entrava, e os estabelecimentos de logística reversa e remanufatura que
+    # ficaram sem coordenada sumiam da contabilidade em vez de aparecerem como
+    # lacuna declarada — que é exatamente o que esta lista existe para evitar.
+    _consulta_nc = (
+        f"SELECT {', '.join(cols_nc)} FROM {T_RES} WHERE latitude IS NULL "
+        f"UNION ALL "
+        f"SELECT {', '.join(cols_nc)} FROM {T_AMP} WHERE latitude IS NULL "
+        f"  AND camada IN ('logistica_reversa', 'remanufatura') "
+        f"ORDER BY regiao_administrativa, municipio, cnpj")
     sem_coord = []
-    for r in con.sql(f"SELECT {', '.join(cols_nc)} FROM {T_RES} WHERE latitude IS NULL "
-                     f"ORDER BY regiao_administrativa, municipio, cnpj").fetchall():
+    for r in con.sql(_consulta_nc).fetchall():
         d = dict(zip(cols_nc, r))
         cnpj = (d['cnpj'] or '').zfill(14)
         endereco = ' '.join(x for x in [d['tipo_logradouro'], d['logradouro']] if x)
@@ -360,6 +405,7 @@ def carrega(con=None):
             'municipio': d['municipio'] or '',
             'ra': d['regiao_administrativa'] or '',
             'municipio_norm': chave(d['municipio']),
+            'cep': d['cep'] or '',
             # 'falhou' = o OSM não achou o endereço; 'fora' = geocodificou fora de SP
             'motivo': 'fora' if d['geocode_status'] == 'fora_dos_limites_sp' else 'falhou',
         })

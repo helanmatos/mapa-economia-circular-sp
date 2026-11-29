@@ -89,7 +89,8 @@ ICONES = {
                   '<rect x="4" y="11" width="16" height="6" rx="1.5"/>'
                   '<path d="M7 17v3.5M17 17v3.5"/>',
 
-    # bicicleta: veículos não-motorizados
+    # bicicleta: veículos não-motorizados. O grupo saiu do recorte em 26/11/2026
+    # (ver EXCLUIDOS em cnaes_circulares.py); o ícone fica para o caso de voltar
     'mobilidade': '<circle cx="5.5" cy="16.5" r="3.8"/><circle cx="18.5" cy="16.5" r="3.8"/>'
                   '<path d="M5.5 16.5l4-8h5l4 8"/><path d="M9.5 8.5h5.5"/><path d="M12 16.5h6.5"/>',
 

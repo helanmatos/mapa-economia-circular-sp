@@ -27,3 +27,9 @@ saida_partes_*/
 # Juntos são 33 MB que não acrescentam nada ao que já está versionado.
 extracao_bruta_*.csv
 empresas_sp_ampliacao_geo.csv
+
+# config local do preview (ferramenta de dev, não do produto)
+.claude/launch.json
+
+# capturas de avaliação de UX (trabalho, não produto)
+_avaliacao_evento/

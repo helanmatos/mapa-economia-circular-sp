@@ -13,7 +13,7 @@ from dados_app import CAMADAS, MATERIAIS, CICLOS, carrega as carrega_app
 import ampliacao_numeros as AMP
 
 SAIDA = 'documento_completo_mapa_economia_circular.pdf'
-DATA_DOC = '21/11/2026'
+DATA_DOC = '28/11/2026'
 
 VERDE = colors.HexColor('#1B5E20')
 VERDE_MED = colors.HexColor('#2E7D32')
@@ -39,17 +39,30 @@ CNAE_DESC = {
 con = duckdb.connect()
 t_res = "read_csv('empresas_sp_circular_enriquecido.csv', header=true, all_varchar=true)"
 t_en = "read_csv('energia_biomassa_biogas_enriquecido.csv', header=true, all_varchar=true)"
+# A ampliação de 21/11/2026 (reuso, logística reversa e remanufatura) também é
+# categoria circular e precisa entrar na contagem por categoria. Enquanto não
+# entrava, a tabela imprimia ZERO para essas três — e o texto em volta usava o
+# zero como achado, dizendo que elas "não existem no cadastro". Têm CNAE próprio
+# e somam dezenas de milhares de estabelecimentos; ver ampliacao_numeros.py.
+t_amp = "read_csv('empresas_sp_ampliacao_enriquecido.csv', header=true, all_varchar=true)"
 
 total_base = con.sql(f"SELECT count(*) FROM {t_res}").fetchone()[0]
 total_geo = con.sql(f"SELECT count(*) FROM {t_res} WHERE latitude != ''").fetchone()[0]
 total_energia = con.sql(f"SELECT count(*) FROM {t_en}").fetchone()[0]
 total_mapa = total_geo + total_energia
 
+# Denominador da tabela de CATEGORIA CIRCULAR. total_mapa cobre só resíduos +
+# energia; a contagem por categoria inclui a ampliação desde 27/11/2026, então
+# usar total_mapa ali faria as sete linhas somarem muito mais de 100%.
+total_ampliacao = con.sql(f"SELECT count(*) FROM {t_amp} WHERE latitude != ''").fetchone()[0]
+total_circular = total_mapa + total_ampliacao
+
 status_geo = dict(con.sql(f"SELECT geocode_status, count(*) FROM {t_res} GROUP BY 1").fetchall())
 por_cnae = dict(con.sql(f"SELECT cnae_principal, count(*) FROM {t_res} GROUP BY 1").fetchall())
 por_categoria = dict(con.sql(f"""
     WITH u AS (SELECT categoria_circular FROM {t_res} WHERE latitude != ''
-               UNION ALL SELECT categoria_circular FROM {t_en})
+               UNION ALL SELECT categoria_circular FROM {t_en}
+               UNION ALL SELECT categoria_circular FROM {t_amp} WHERE latitude != '')
     SELECT categoria_circular, count(*) FROM u GROUP BY 1
 """).fetchall())
 mw_biomassa = str(con.sql(f"SELECT round(sum(CAST(potencia_outorgada_kw AS DOUBLE))/1000,1) FROM {t_en} WHERE categoria_energia='Biomassa'").fetchone()[0]).replace('.', ',')
@@ -124,6 +137,7 @@ conta_camada, conta_material = APP['conta_camada'], APP['conta_material']
 conta_ciclo, mw_ciclo = APP['conta_ciclo'], APP['mw_ciclo']
 
 # cruzamento maturidade x contexto socioeconômico
+import collections as _collections_doc
 import csv as _csv, math as _math, statistics as _st
 _ctx = {r['cod_ibge']: r for r in _csv.DictReader(open('contexto_municipios.csv', encoding='utf-8'))}
 _l = []
@@ -312,7 +326,7 @@ P(f'Este documento descreve, de forma completa, o trabalho realizado até o mome
   f'Em números: <b>{total_base_fmt} empresas</b> de resíduos sólidos urbanos identificadas via '
   f'CNPJ da Receita Federal (<b>{pct_geo}</b> geocodificadas), <b>239 usinas</b> de energia por '
   f'biogás/biomassa via ANEEL, agregadas por <b>16 Regiões Administrativas</b> e classificadas em '
-  f'<b>3 das 6 categorias circulares</b> da ISO 59000 — mais um balde não-circular de '
+  f'<b>6 categorias circulares</b> da ISO 59000 — mais um balde não-circular de '
   f'tratamento/disposição —, somando <b>{total_mapa_fmt} iniciativas</b> '
   f'georreferenciadas com cobertura de <b>{pct_cobertura}</b> dos municípios do estado. Os dados '
   f'estão publicados em uma <b>aplicação única com cinco temas</b>: Hub Circular por Região '
@@ -403,7 +417,7 @@ etapas = [
     ('3. Extração ANEEL', 'CSV público do SIGA (Sistema de Informações de Geração), filtrado por SP + origem "Biomassa" + fase "Operação". Já vem com coordenadas exatas — não precisa geocodificar. Classificado em Biogás (resíduos sólidos urbanos/animais) vs. Biomassa propriamente dita (agroindustrial/floresta).'),
     ('4. Enriquecimento', 'Duas camadas adicionadas: (a) Região Administrativa, via tabela de referência município->RA; (b) categoria circular ISO 59000, mapeando cada CNAE/tipo de energia para Reciclagem, Bioeconomia, Valorização energética ou Tratamento/disposição.'),
     ('5. Índice de maturidade', 'Para cada um dos 645 municípios, conta quantos dos 4 serviços da cadeia existem ali (coleta, reciclagem, tratamento/disposição, orgânicos). A classe de cada Região Administrativa é a média dos seus municípios, arredondada. Depende de casar o nome do município entre três fontes com grafias diferentes — ver seção 4.'),
-    ('6. Geração do app', 'MapLibre GL JS (renderização em GPU, sem chave de API) com basemap CARTO Positron gratuito, numa aplicação única de cinco temas: Hub Circular por Região Administrativa (coroplético, com drill-down até a empresa), Tratamento de resíduos (sete camadas combináveis), Ciclo biológico (círculo proporcional à potência), Reuso e reparo (carregado sob demanda, em arquivo separado) e Contexto do município. Nos temas Tratamento e Ciclo, os botões Pontos/Densidade alternam entre os pontos individuais e um mapa de calor — são modos mutuamente exclusivos, não camadas sobrepostas. Filtros por Região Administrativa e pelas sete camadas da cadeia (combináveis, com sub-filtro de material dentro de triagem); no Ciclo biológico, por fonte (compostagem, biogás, biomassa); no Reuso, por grupo de atividade. Categoria circular, tipo de organização e porte são opções de COLORAÇÃO, não de filtro.'),
+    ('6. Geração do app', 'MapLibre GL JS (renderização em GPU, sem chave de API) com basemap CARTO Positron gratuito, numa aplicação única de cinco temas: Hub Circular por Região Administrativa (coroplético, com drill-down até a empresa), Tratamento de resíduos (sete camadas combináveis), Ciclo biológico (círculo crescendo com a potência até 100 MW, saturando daí para cima), Reuso e reparo (carregado sob demanda, em arquivo separado) e Contexto do município. Nos temas Tratamento, Ciclo e Reuso, os botões Pontos/Densidade alternam entre os pontos individuais e um mapa de calor — são modos mutuamente exclusivos, não camadas sobrepostas. Filtros por Região Administrativa e pelas sete camadas da cadeia (combináveis, com sub-filtro de material dentro de triagem); no Ciclo biológico, por fonte (compostagem, biogás, biomassa); no Reuso, por grupo de atividade. Categoria circular, tipo de organização e porte são opções de COLORAÇÃO, não de filtro.'),
 ]
 # A contagem sai da propria lista: a versao anterior dizia "5 etapas" com 6 na lista.
 P('O processamento foi feito localmente com <b>DuckDB</b> (SQL analítico sobre arquivos, sem '
@@ -524,9 +538,31 @@ P(f'<b>O índice não mudou com isso</b> — a distribuição continua {dist_mun
   'inteiros; hoje esse filtro não faria diferença nenhuma — nenhum município tem todos os seus '
   f'estabelecimentos sem coordenada, então o índice sai igual com ou sem ele '
   f'({fmt(MUN_SEM_REGISTRO_SO_COM_COORD)} municípios sem infraestrutura nos dois casos).')
-P(f'<b>Ressalva de precisão:</b> os {fmt(GEO["pontos_por_cep"])} pontos vindos de CEP têm '
-  'precisão de logradouro, não de número; em CEP geral de município caem no centro da cidade. '
-  'O popup os marca como aproximados.')
+P(f'<b>Ressalva de precisão:</b> os {fmt(GEO["pontos_por_cep"])} pontos vindos de CEP '
+  '<b>não têm precisão de rua</b>. Até 26/11/2026 este documento dizia que tinham, e a '
+  'medição daquele dia desmentiu: a BrasilAPI devolve o centro do município para quase todo '
+  'CEP — 45.264 CEPs consultados caem em 880 coordenadas, e os 12.025 CEPs da capital '
+  'devolvem todos a Praça da Sé. A validação original não pegava isso porque só conferia se '
+  'o ponto caía <i>dentro</i> do município, o que um centroide sempre satisfaz. O popup '
+  'marca esses pontos como aproximados, e o índice não é afetado: ele é calculado por '
+  'município, que vem do CNPJ.')
+
+# A ressalva acima cobre só a base de resíduos. A ampliação é quatro vezes maior
+# e passou por uma coleta própria em 26-27/11/2026, com dois níveis de precisão.
+_AMP_PREC = _collections_doc.Counter(
+    ('num' if (r['geocode_status'] or '').startswith('endereco')
+     else 'rua' if (r['geocode_status'] or '').startswith('logradouro')
+     else 'cep' if (r['geocode_status'] or '').startswith('cep') else '')
+    for r in _csv.DictReader(open('empresas_sp_ampliacao_enriquecido.csv', encoding='utf-8'))
+    if r['latitude'])
+P(f'<b>Precisão da ampliação.</b> Os {fmt(sum(_AMP_PREC.values()))} estabelecimentos '
+  'acrescentados em 21/11/2026 chegaram localizados só pelo CEP e passaram por coleta própria '
+  'em 26 e 27 de novembro, quase 35 horas no Nominatim. Hoje '
+  f'{fmt(_AMP_PREC["num"])} estão no endereço completo (logística reversa e remanufatura), '
+  f'{fmt(_AMP_PREC["rua"])} no logradouro sem o número (reuso, consultado por rua porque o '
+  'volume não cabia de outro jeito) e '
+  f'{fmt(_AMP_PREC["cep"])} permanecem no centro do município, por não terem sido encontrados. '
+  'O popup diz, em cada ponto, em qual dos três casos ele está.')
 
 P('<b>Casamento de nomes entre fontes</b>: as três fontes grafam o mesmo município de formas '
   'diferentes — a Receita Federal em maiúsculas sem acento, a ANEEL com acento e capitalização '
@@ -629,9 +665,11 @@ P('O tema alterna ainda entre colorir os pontos por <b>camada da cadeia</b> ou p
   f'leitura, Reciclagem soma {fmt(por_categoria.get("Reciclagem", 0))} iniciativas, Valorização '
   f'energética {fmt(por_categoria.get("Valorização energética", 0))}, Tratamento/disposição '
   f'{fmt(por_categoria.get("Tratamento/disposição", 0))} e Bioeconomia '
-  f'{fmt(por_categoria.get("Bioeconomia", 0))}. Reuso, Remanufatura e Logística reversa aparecem '
-  'na legenda com zero de propósito: a ausência delas é o achado, não uma omissão da '
-  'visualização (ver seção 4).')
+  f'{fmt(por_categoria.get("Bioeconomia", 0))}, Reuso {fmt(por_categoria.get("Reuso", 0))}, '
+  f'Logística reversa {fmt(por_categoria.get("Logística reversa", 0))} e Remanufatura '
+  f'{fmt(por_categoria.get("Remanufatura", 0))}. Até 21/11/2026 estas três últimas apareciam '
+  'na legenda com zero, e este documento apresentava o zero como achado; era limite do recorte '
+  'de dez CNAEs, não da fonte (ver seção 4).')
 P('Dentro de "triagem e recuperação" há a sub-camada de <b>material recuperado</b>. Aqui o '
   'documento precisa ser honesto sobre um limite da fonte: a reunião pediu metal, plástico, '
   'papel, vidro, orgânico e construção civil, mas <b>só metal e plástico têm CNAE próprio</b> '
@@ -646,13 +684,15 @@ P(f'Reúne as {fmt(conta_ciclo["compostagem"] + conta_ciclo["biogas"] + conta_ci
   f'unidades do ciclo orgânico: compostagem ({fmt(conta_ciclo["compostagem"])} usinas, via CNPJ), '
   f'biogás ({fmt(conta_ciclo["biogas"])} usinas, {num(mw_ciclo["biogas"])} MW) e biomassa '
   f'energética ({fmt(conta_ciclo["biomassa"])} usinas, {num(mw_ciclo["biomassa"])} MW). O raio de '
-  'cada círculo é proporcional à potência outorgada, porque uma usina de 300 MW e uma de 0,5 MW '
+  'cada círculo cresce com a potência outorgada até 100 MW e satura daí para cima — sem isso, '
+  'uma usina de 300 MW apagaria o resto do mapa, e uma de 0,5 MW '
   'não podem ter o mesmo peso visual. O padrão que salta é a concentração da biomassa no '
   'cinturão canavieiro — o oposto geográfico da concentração de resíduos sólidos.')
 
 P('5.4 Contexto do município', h2)
-P('Cruza o índice de maturidade com <b>sete variáveis municipais</b>, em camadas alternáveis: '
-  '<b>população</b> (estimativa IBGE) e <b>IDHM</b> (base do Atlas do Desenvolvimento Humano, via '
+P('Cruza o índice de maturidade com <b>nove variáveis municipais</b>, em camadas alternáveis: '
+  '<b>população</b>, <b>densidade por km²</b> e <b>pessoal ocupado na indústria</b> '
+  '(CEMPRE/IBGE), <b>IDHM</b> (base do Atlas do Desenvolvimento Humano, via '
   'Ipeadata) no perfil do município; <b>massa de RSU</b> e <b>IQR do aterro</b> (Inventário da '
   'CETESB); <b>cobertura de coleta seletiva</b> e <b>recuperação de material</b> (SINISA); e as '
   '<b>organizações de catadoras e catadores</b> (SINIR), estas como pontos sobre o mapa. As '
@@ -671,7 +711,7 @@ P('<b>Pontos</b> — nos temas Tratamento de resíduos e Ciclo biológico cada i
   '"Colorir por", com quatro opções: Camada da cadeia, Categoria circular (as seis da ISO 59000, '
   'todas com contagem real desde 21/11/2026, mais o balde de Tratamento/disposição), Tipo de '
   'organização e Porte da empresa.', item)
-P('<b>Densidade</b> — modo alternativo dentro dos temas Tratamento e Ciclo biológico, que troca '
+P('<b>Densidade</b> — modo alternativo dentro dos temas Tratamento, Ciclo biológico e Reuso, que troca '
   'os pontos por um mapa de calor, útil para identificar concentrações e vazios sem a poluição '
   'visual de milhares de pontos sobrepostos. Pontos e densidade são <b>mutuamente exclusivos</b>: '
   'ligar um desliga o outro, e não há sobreposição nem transição por zoom.', item)
@@ -745,25 +785,30 @@ P(f'Em vermelho, as 3 RAs com menor densidade de iniciativas por município: '
 
 P('6.4 Categoria circular: desequilíbrio estrutural', h2)
 dados_circ = [[Paragraph('Categoria', cel_b), Paragraph('Iniciativas', cel_b), Paragraph('%', cel_b)]]
-ordem_circ = ['Reciclagem', 'Valorização energética', 'Tratamento/disposição', 'Bioeconomia', 'Reuso', 'Remanufatura', 'Logística reversa']
+# Ordenado por tamanho, não por uma ordem fixa que deixava Reuso, Remanufatura e
+# Logística reversa no fim pintadas de vermelho como "as três zeradas". Depois da
+# ampliação de 21/11/2026 elas não são zero — Reuso é a maior categoria do mapa.
+ordem_circ = [c for c, _ in sorted(por_categoria.items(), key=lambda kv: -kv[1]) if c]
 for cat in ordem_circ:
     n = por_categoria.get(cat, 0)
-    dados_circ.append([Paragraph(cat, cel), Paragraph(fmt(n) if n else '0', cel), Paragraph(num(100*n/total_mapa) + '%' if n else '—', cel)])
+    dados_circ.append([Paragraph(cat, cel), Paragraph(fmt(n) if n else '0', cel), Paragraph(num(100*n/total_circular) + '%' if n else '—', cel)])
 tbl_circ = Table(dados_circ, colWidths=[7*cm, 4*cm, 3*cm])
 tbl_circ.setStyle(TableStyle([
     ('BACKGROUND', (0, 0), (-1, 0), VERDE_MED),
-    ('BACKGROUND', (0, -3), (-1, -1), VERMELHO_CLARO),
-    ('ROWBACKGROUNDS', (0, 1), (-1, -4), [colors.white, CINZA_CLARO]),
+    ('ROWBACKGROUNDS', (0, 1), (-1, -1), [colors.white, CINZA_CLARO]),
     ('GRID', (0, 0), (-1, -1), 0.5, colors.HexColor('#CCCCCC')),
     ('ALIGN', (1, 0), (-1, -1), 'RIGHT'),
     ('TOPPADDING', (0, 0), (-1, -1), 4), ('BOTTOMPADDING', (0, 0), (-1, -1), 4),
 ]))
 story.append(tbl_circ)
 SP_(6)
-_pct_recic = f'{100 * dict(por_categoria)["Reciclagem"] / total_mapa:.1f}'.replace('.', ',')
-P(f'{_pct_recic}% da base cai em "Reciclagem" — um resultado esperado dado que a fonte primária (CNPJ) '
-  'captura sobretudo empresas formais desse tipo de atividade, não iniciativas de reuso, '
-  'remanufatura ou logística reversa propriamente ditas (ver seção 4).')
+_pct_recic = f'{100 * dict(por_categoria)["Reciclagem"] / total_circular:.1f}'.replace('.', ',')
+P(f'Reciclagem responde por {_pct_recic}% do conjunto. A leitura mudou com a ampliação de '
+  '21/11/2026: enquanto o recorte eram dez CNAEs da cadeia de resíduo sólido, Reciclagem '
+  'dominava por construção do recorte, e reuso, remanufatura e logística reversa apareciam '
+  'zeradas. Com as três no lugar, a maior categoria passa a ser o <b>Reuso</b> — que é também a '
+  'que menos se parece com infraestrutura de resíduo, e por isso vive em tema separado e fora '
+  'do índice de maturidade (ver seção 4).')
 
 P('6.5 Maturidade: o vazio está dentro das regiões, não entre elas', h2)
 dados_mat = [[Paragraph('Nível do município', cel_b), Paragraph('Municípios', cel_b),
@@ -930,7 +975,7 @@ reuniao = [
      Paragraph('Feito para metal e plástico, que têm CNAE próprio. Papel, vidro e construção civil caem todos no genérico 3839-4/99 e ficam num terceiro balde rotulado como tal — a fonte não permite separá-los. Precisaria de outra fonte para as 6 categorias pedidas.', cel)],
     [Paragraph('<b>Mapa 3</b> — Ciclo biológico (compostagem, biodigestão, biogás, biomassa, açúcar e álcool)', cel),
      Paragraph('Feito', cel_feito),
-     Paragraph('Tema próprio, com o raio do círculo proporcional à potência outorgada', cel)],
+     Paragraph('Tema próprio, com o raio do círculo crescendo com a potência outorgada até 100 MW', cel)],
     [Paragraph('Cruzamento com IDH e população por região', cel),
      Paragraph('Feito', cel_feito),
      Paragraph('Tema "Contexto", com população (IBGE) e IDHM (Ipeadata/Atlas) nos 645 municípios. Ver a análise na seção 6.6', cel)],
@@ -1008,12 +1053,15 @@ P('— Buscar contato direto com FIESP/CIESP e universidades (USP/Unicamp/Unesp/
   'que não existem em formato aberto.', item)
 P('— Desenhar e aplicar uma pesquisa primária (questionário) para obter tipo de organização, '
   'escala e estágio de maturidade — dados que nenhuma fonte administrativa aberta contém.', item)
-P('— Adicionar a camada de polos industriais ao mapa. População e IDHM já estão no tema '
-  'Contexto; o que falta aqui é densidade por km², que exige a área municipal, hoje ausente da '
-  'base de contexto.', item)
-P('— Reavaliar se logística reversa pode ser aproximada por outros proxies (ex: empresas com '
-  'CNAE de comércio atacadista de resíduos/sucata, ou parcerias com sistemas de logística reversa '
-  'existentes por lei, como pneus e eletroeletrônicos).', item)
+P('— <b>Qualificar os polos industriais por setor.</b> A camada de polos industriais e a de '
+  'densidade por km² entraram no tema Contexto em 21/11/2026 (pessoal ocupado na indústria, '
+  'CEMPRE/IBGE, e área municipal). O passo seguinte é separar por ramo industrial, para cruzar '
+  'o gerador de resíduo com a infraestrutura que o trataria — a tabela 9528 do SIDRA traz o '
+  'recorte, mas sob sigilo estatístico em parte dos municípios.', item)
+P('— <b>Obter o FLUXO de logística reversa.</b> A camada já está no mapa desde 21/11/2026, com '
+  'CNAE próprio, e o SINIR acrescenta a participação declarada por organização. O que nenhuma '
+  'fonte aberta traz é quanto material efetivamente circula: o módulo de logística reversa do '
+  'MMA não publica, e é aí que a pesquisa primária teria o maior retorno.', item)
 
 SP_(14)
 linha()

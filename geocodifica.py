@@ -44,6 +44,17 @@ RATE_SLEEP = 1.1  # > 1 req/s exigido pela politica do Nominatim
 
 
 def chave(row):
+    # PENDÊNCIA DECLARADA (27/11/2026): o `logradouro` da Receita vem, em parte
+    # dos registros, com o qualificador de faixa de CEP colado ("- ATE 248 -
+    # LADO PAR"), e o Nominatim não acha nenhum deles. endereco_limpo.py resolve
+    # isso e já está em uso em geocodifica_ampliacao.py. Aqui NÃO foi aplicado
+    # de propósito: são 117 estabelecimentos desta base (109 caíram para
+    # coordenada de CEP por causa disso), e mudar a chave invalidaria o cache
+    # deles, obrigando a refazer a cadeia inteira a jusante — geocodifica_cep,
+    # enriquece, KPIs — para ganhar 0,7% da base. Quando a cadeia for rodada de
+    # ponta a ponta por outro motivo, aplicar endereco_limpo.logradouro() aqui e
+    # no monta da consulta, e rodar `coletar` ANTES de `juntar`: a chave nova não
+    # acha o cache antigo, e juntar sozinho apagaria a coordenada desses 117.
     return '|'.join([row['cep'], row['logradouro'], row['numero'], row['bairro'], row['municipio']])
 
 

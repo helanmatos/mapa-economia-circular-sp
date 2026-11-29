@@ -240,6 +240,22 @@ def apura(con=None):
 
     dist_estagio = {e: sum(1 for f in geojson_mun['features'] if f['properties']['estagio'] == e)
                     for e in ESTAGIOS}
+
+    # Quantos dos quatro serviços existem em algum ponto de cada RA. Mora aqui, e não
+    # em quem desenha, porque o mapa e o relatório afirmam isso em texto: duas contas
+    # separadas divergiriam no dia em que uma das duas mudasse — foi assim que 105
+    # usinas ficaram fora do índice numa versão anterior.
+    por_ra_srv = con.sql(f"""
+        SELECT regiao_administrativa,
+          sum(CASE WHEN cnae_principal IN {ELEMENTOS['coleta']} THEN 1 ELSE 0 END),
+          sum(CASE WHEN cnae_principal IN {ELEMENTOS['reciclagem']} THEN 1 ELSE 0 END),
+          sum(CASE WHEN cnae_principal IN {ELEMENTOS['tratamento_disposicao']} THEN 1 ELSE 0 END),
+          sum(CASE WHEN cnae_principal IN {ELEMENTOS['organicos_cnpj']} THEN 1 ELSE 0 END)
+        FROM {T_RES} WHERE regiao_administrativa != '' GROUP BY 1""").fetchall()
+    _en_ra = dict(con.sql(f"SELECT regiao_administrativa, count(*) FROM {T_EN} "
+                          f"WHERE regiao_administrativa != '' GROUP BY 1").fetchall())
+    servicos_por_ra = {ra: calcula_nivel(c, r, t, o + _en_ra.get(ra, 0))
+                       for ra, c, r, t, o in por_ra_srv}
     estagios_por_ra = {}
     for f in geojson_mun['features']:
         ra_nome = f['properties']['regiao_administrativa']
@@ -251,6 +267,7 @@ def apura(con=None):
         'total_sem_coord': sum(sem_coord.values()),
         'dist_estagio': dist_estagio,
         'estagios_por_ra': estagios_por_ra,
+        'servicos_por_ra': servicos_por_ra,
         'geojson_mun': geojson_mun,
         'niveis_por_ra': niveis_por_ra,
         'classes_ra': classes_ra,

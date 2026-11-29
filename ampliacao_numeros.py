@@ -26,6 +26,13 @@ fonte. Ver cnaes_circulares.py para onde a nova linha de inclusão foi traçada.
 import csv
 import os
 
+from cnaes_circulares import TODOS as _CNAES_TODOS
+
+# Quantos CNAEs a lista tem HOJE. Era literal "28" na prosa, num módulo cujo
+# propósito declarado é não ter número à mão — e ficou errado em 26/11/2026,
+# quando reparação de bicicletas (9529-1/04) saiu do recorte.
+N_CNAES = len(_CNAES_TODOS)
+
 BASE = 'empresas_sp_ampliacao_20260914.csv'
 ENRIQUECIDO = 'empresas_sp_ampliacao_enriquecido.csv'
 
@@ -88,7 +95,7 @@ def paragrafo_correcao():
 
 def paragrafo_resultado():
     return (
-        f'Ampliada a lista para 28 CNAEs, as três categorias somam '
+        f'Ampliada a lista para {N_CNAES} CNAEs, as três categorias somam '
         f'<b>{milhar(TOTAL)} estabelecimentos</b> em São Paulo: '
         f'{milhar(REUSO)} de reuso e reparo, {milhar(LOGISTICA_REVERSA)} de logística '
         f'reversa e {milhar(REMANUFATURA)} de remanufatura. Entram no mapa também três '

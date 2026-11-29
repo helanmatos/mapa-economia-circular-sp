@@ -46,7 +46,7 @@ addMapping('Corpo', 0, 1, 'Corpo-Italico')
 addMapping('Corpo', 1, 1, 'Corpo-NegritoItalico')
 
 SAIDA = 'relatorio_entrega_mapa_economia_circular.pdf'
-DATA = 'emitido em 27/09/2026, revisado em 21/11/2026'
+DATA = 'emitido em 27/09/2026, revisado em 28/11/2026'
 URL_MAPA = 'https://helanmatos.github.io/mapa-economia-circular-sp/'
 CAPTURAS = 'docs/capturas'
 
@@ -91,18 +91,73 @@ for _arq, _exige_coord in (('empresas_sp_circular_enriquecido.csv', True),
             _mun_ini.add(_chave_rel(_r['municipio']))
 _malha_rel = {f['properties']['municipio_norm'] for f in A['geojson_mun']['features']}
 N_MUN_COM_INICIATIVA = len(_mun_ini & _malha_rel)
+# só a base de RESÍDUOS: a frase de abertura atribuía a ela os 581 municípios,
+# que são resíduos + as 239 usinas da ANEEL juntos
+_mun_res = {_chave_rel(_r['municipio'])
+            for _r in _csv_rel.DictReader(
+                open('empresas_sp_circular_enriquecido.csv', encoding='utf-8'))
+            if _r.get('latitude')}
+N_MUN_RESIDUOS = len(_mun_res & _malha_rel)
 N_SEM_COORD = len(D['sem_coordenada'])
+# as duas bases do mapa principal, contadas em separado: a frase de abertura
+# misturava o total das duas com qualificadores que valiam só para a de resíduos
+N_RESIDUOS_MAPA = sum(1 for f in D['pontos']['features']
+                      if f['properties'].get('setor') == 'residuos')
+N_AMPL_MAPA = sum(1 for f in D['pontos']['features']
+                  if f['properties'].get('setor') == 'ampliacao')
+N_REUSO_MAPA = len(D['pontos_reuso']['features'])
 DIST = A['dist_municipal']
 EST = A['dist_estagio']
+# os três números que o mapa agora mostra na tela de abertura. Vêm de
+# maturidade.apura(), a MESMA fonte que o app lê — se um dia divergirem, o
+# relatório vai estar descrevendo uma tela que não existe
+N_MUN_TOTAL = A['total_municipios']
+N_MUN_COMPLETOS = DIST[4]
+N_MUN_ZERO = DIST[0]
+N_RA_TOTAL = len(A['servicos_por_ra'])
+N_RA_3MAIS = sum(1 for n in A['servicos_por_ra'].values() if n >= 3)
+# data-base do cadastro, lida do nome do arquivo como o app faz
+import glob as _glob_rel, re as _re_rel
+_cad_rel = sorted(_glob_rel.glob('cadastro_empresas_*.csv'))
+_m_rel = _re_rel.search(r'(\d{4})(\d{2})(\d{2})', _cad_rel[-1]) if _cad_rel else None
+DATA_BASE_TXT = (f'{_m_rel.group(3)}/{_m_rel.group(2)}/{_m_rel.group(1)}'
+                 if _m_rel else 'a data do cadastro')
 CAM = D['conta_camada']
 MAT = D['conta_material']
 CIC = D['conta_ciclo']
 MW = round(sum(D['mw_ciclo'].values()), 1)
-N_APROX = sum(1 for f in D['pontos']['features'] if f['properties'].get('aprox') is True)
-# os 2.591 da 2a passada e os 3.653 com precisao de rua sao grandezas diferentes;
-# a narrativa anterior misturava as duas. Fonte unica para ambas:
+# PRECISÃO DOS PONTOS, contada no próprio dado que o mapa publica.
+# 'aprox' deixou de ser booleano em 27/11/2026: virou o nível de precisão
+# ('num' | 'rua' | 'cep'), porque dizer só "aproximado" juntava duas coisas
+# diferentes — estar na rua certa sem o número e estar no centro do município.
+# Ver precisao() em dados_app.py. As usinas da ANEEL ficam de fora: elas têm
+# coordenada própria da fonte, não geocodificada.
+import collections as _col_rel
+_PREC = _col_rel.Counter(f['properties'].get('aprox', '')
+                         for f in D['pontos']['features']
+                         if f['properties'].get('setor') != 'energia')
+N_PREC_NUM = _PREC['num']
+N_PREC_MUN = _PREC['cep']    # centro do município (API de CEP)
+N_PREC_AREA = _PREC['area']  # centro da área do CEP (Nominatim), mais fino
+N_PREC_CEP = N_PREC_MUN + N_PREC_AREA
+PCT_PREC_NUM = round(100 * N_PREC_NUM / N_EMPRESAS_MAPA)
+PCT_PREC_CEP = round(100 * N_PREC_CEP / N_EMPRESAS_MAPA)
+# Os dois números que o app passou a exibir no título do bloco de ressalvas.
+# Formatados aqui com UMA casa, exatamente como lá, para que o relatório cite a
+# tela e não uma versão arredondada dela.
+_tot_prec_rel = sum(_PREC.values())
+PCT_ENDERECO = f'{100 * (N_PREC_NUM + _PREC[""]) / _tot_prec_rel:.1f}'.replace('.', ',')
+PCT_NO_MAPA = f'{100 * N_EMPRESAS_MAPA / (N_EMPRESAS_MAPA + N_SEM_COORD):.2f}'.replace('.', ',')
+N_FORA_TOTAL = N_SEM_COORD
+# os 2.591 da 2a passada e os 3.653 que ficaram com coordenada de CEP sao
+# grandezas diferentes; a narrativa anterior misturava as duas. Fonte unica:
 from stats_geocodificacao import apura as _apura_geo_rel
 GEO_REL = _apura_geo_rel()
+# os que ficam fora do mapa, separados por base: 2.597 − 2.591 dá os de
+# resíduos, e o resto vem da ampliação. Somar os dois sem dizer fazia a conta
+# publicada não fechar
+N_FORA_RES = GEO_REL['sem_coord']
+N_FORA_AMPL = N_FORA_TOTAL - N_FORA_RES
 
 # estabelecimento != empresa (matriz e filial sao estabelecimentos distintos do
 # mesmo CNPJ basico); e nem todo ponto de CEP tem a mesma precisao.
@@ -111,10 +166,23 @@ _LINHAS_REL = list(_csv_rel.DictReader(open('empresas_sp_circular_enriquecido.cs
 N_EMPRESAS_DISTINTAS = len({_r['cnpj_basico'] for _r in _LINHAS_REL if _r['latitude']})
 _sem_fant = sum(1 for _r in _LINHAS_REL if not (_r['nome_fantasia'] or '').strip())
 PCT_SEM_FANTASIA = round(100 * _sem_fant / len(_LINHAS_REL))
-_DE_CEP = {'cep_brasilapi', 'cep_awesomeapi', 'cep_aproximado'}
-N_CEP_GERAL = sum(1 for _r in _LINHAS_REL
-                  if _r['geocode_status'] in _DE_CEP and _r['cep'].endswith('000'))
-PCT_CEP_GERAL = round(100 * N_CEP_GERAL / N_APROX)
+# POR QUE cada um dos que ficaram fora do mapa ficou fora. São dois motivos
+# diferentes e a frase precisa separá-los: a maioria TEM coordenada de CEP, que
+# foi descartada por cair fora do polígono do município declarado; uma minoria
+# não tem coordenada em fonte nenhuma. Dizer "não foi localizado" para todos
+# contradiz o parágrafo seguinte, que descreve justamente esse descarte.
+import json as _json_rel
+from shapely.geometry import Point as _Point_rel, shape as _shape_rel
+_CEPS_REL = _json_rel.load(open('geo_cache/cep_coordenadas.json', encoding='utf-8'))
+_POLS_REL = {_chave_rel(_f['properties']['nome']): _shape_rel(_f['geometry'])
+             for _f in _json_rel.load(
+                 open('geo_cache/municipios_sp_malha_com_ra.json', encoding='utf-8'))['features']}
+_SEM_CEP_REL = []
+for _x in D['sem_coordenada']:
+    _d = _CEPS_REL.get((_x.get('cep') or '').replace('.', '').replace('-', ''))
+    _SEM_CEP_REL.append(not (isinstance(_d, dict) and _d.get('lat')))
+N_FORA_SEM_CEP = sum(_SEM_CEP_REL)
+N_FORA_DESCARTADO = len(_SEM_CEP_REL) - N_FORA_SEM_CEP
 
 # a escala de raio do ciclo biologico satura em 100 MW (ver gerar_app.py): acima
 # disso as usinas saem do mesmo tamanho, entao "proporcional a potencia" nao vale.
@@ -194,6 +262,15 @@ def espaco(h=8):
 _tmp = tempfile.mkdtemp()
 
 
+# Teto de altura da figura. As capturas passaram de 1400x860 para 1400x1100 em
+# 28/11/2026 (o painel não cabia mais a 860). Com a largura cheia, cada figura
+# passaria a 13,4 cm de altura, e o KeepTogether abaixo empurraria a dupla
+# figura+legenda para a página seguinte sempre que sobrasse menos que isso —
+# três páginas a mais, cada uma com meia página em branco. Limitar a ALTURA e
+# centralizar resolve sem encolher as capturas antigas, mais largas.
+ALTURA_MAX_FIG = 11 * cm
+
+
 def figura(arquivo, texto_legenda, largura=LARGURA_UTIL):
     """Embute a captura reduzida (a original tem 2800px; 1800 bastam para impressão)."""
     origem = os.path.join(CAPTURAS, arquivo)
@@ -202,8 +279,11 @@ def figura(arquivo, texto_legenda, largura=LARGURA_UTIL):
     im.thumbnail((1800, 1800))
     im.save(reduzida, 'JPEG', quality=82, optimize=True)
     w, h = im.size
+    if largura * h / w > ALTURA_MAX_FIG:
+        largura = ALTURA_MAX_FIG * w / h
     img = Image(reduzida, width=largura, height=largura * h / w)
     moldura = Table([[img]], colWidths=[largura])
+    moldura.hAlign = 'CENTER'
     moldura.setStyle(TableStyle([
         ('BOX', (0, 0), (-1, -1), 0.6, LINHA),
         ('LEFTPADDING', (0, 0), (-1, -1), 0), ('RIGHTPADDING', (0, 0), (-1, -1), 0),
@@ -247,11 +327,14 @@ def tabela(linhas, larguras, destaque_cab=True, zebra=True):
 # ================================================================ 1. RESUMO
 P('Em resumo', h1)
 P(f'O <b>Mapa da Economia Circular do Estado de São Paulo</b> reúne, num único endereço na '
-  f'internet, <b>{milhar(N_EMPRESAS_MAPA)} estabelecimentos</b> (matrizes e filiais, de '
-  f'{milhar(N_EMPRESAS_DISTINTAS)} empresas distintas) de coleta, triagem, reciclagem, tratamento e '
-  f'descontaminação de resíduos e <b>{milhar(N_USINAS)} usinas</b> de energia a partir de biomassa e '
-  f'biogás, distribuídas por {N_MUN_COM_INICIATIVA} dos 645 municípios e pelas 16 Regiões '
-  'Administrativas do estado.')
+  f'internet, <b>{milhar(N_EMPRESAS_MAPA)} estabelecimentos</b> no mapa principal e '
+  f'<b>{milhar(N_USINAS)} usinas</b> de energia a partir de biomassa e biogás, mais o tema de '
+  f'reuso e reparo, com outros {milhar(N_REUSO_MAPA)}. O mapa principal junta duas bases: '
+  f'{milhar(N_RESIDUOS_MAPA)} estabelecimentos de coleta, triagem, reciclagem, tratamento e '
+  f'descontaminação de resíduos — matrizes e filiais, de {milhar(N_EMPRESAS_DISTINTAS)} empresas '
+  f'distintas, presentes em {N_MUN_RESIDUOS} dos 645 municípios — e {milhar(N_AMPL_MAPA)} de '
+  'logística reversa e remanufatura, acrescentados na correção de novembro. As 16 Regiões '
+  'Administrativas do estado estão representadas.')
 P('Mais do que localizar empresas, o mapa mede <b>o quanto cada lugar tem da cadeia completa</b> — '
   'coleta, reciclagem, tratamento e orgânicos — e permite enxergar onde ela se fecha, onde se '
   'interrompe e onde simplesmente não existe.')
@@ -259,7 +342,7 @@ cards([
     (milhar(N_EMPRESAS_MAPA + N_USINAS), 'iniciativas<br/>no mapa'),
     ('645', 'municípios<br/>analisados'),
     ('16', 'Regiões<br/>Administrativas'),
-    ('4', 'temas de<br/>leitura'),
+    ('5', 'temas de<br/>leitura'),
 ])
 P(f'<b>Acesse:</b> <link href="{URL_MAPA}" color="#1B5E20"><u>{URL_MAPA}</u></link><br/>'
   'Funciona em qualquer navegador, no computador ou no celular, sem instalação e sem login.', caixa)
@@ -280,7 +363,7 @@ story.append(PageBreak())
 
 # ================================================================ 2. COMO USAR
 P('Como navegar', h1)
-P('O mapa é organizado em <b>quatro abas</b> no topo da tela. Cada uma responde a uma pergunta '
+P('O mapa é organizado em <b>cinco abas</b> no topo da tela. Cada uma responde a uma pergunta '
   'diferente, e a troca entre elas é instantânea, porque nada é recarregado. Ao sair do Hub '
   'Circular o mapa se reenquadra na região filtrada (ou no estado inteiro); ao voltar ao Hub, ele '
   'retoma a navegação onde você parou.')
@@ -292,6 +375,8 @@ tabela([
      Paragraph('Onde estão as empresas de cada etapa da cadeia de resíduos?', cel)],
     [Paragraph('<b>Ciclo biológico</b>', cel),
      Paragraph('Onde estão a compostagem e a geração de energia a partir de resíduos orgânicos?', cel)],
+    [Paragraph('<b>Reuso e reparo</b>', cel),
+     Paragraph('Onde estão as oficinas de conserto e o comércio de usados?', cel)],
     [Paragraph('<b>Contexto</b>', cel),
      Paragraph('Como a infraestrutura circular se relaciona com população e desenvolvimento humano?', cel)],
 ], [4.3 * cm, LARGURA_UTIL - 4.3 * cm])
@@ -307,7 +392,7 @@ topico('<b>Mapa de localização</b> abaixo do norte, que mostra sempre o nível
        'está na tela: o Brasil quando você vê o estado, o estado quando vê uma região, a região '
        'quando vê um município.')
 topico('<b>Filtro por Região Administrativa</b> e alternância entre pontos e mapa de densidade, nas '
-       'abas de Tratamento e Ciclo biológico.')
+       'abas de Tratamento, Ciclo biológico e Reuso e reparo.')
 
 story.append(PageBreak())
 
@@ -436,8 +521,8 @@ P(f'Ampliada a lista, as três somam <b>{AMP.milhar(AMP.TOTAL)} estabelecimentos
   f'próprio, desligado por padrão — são quatro vezes a base de resíduos inteira e, ligados junto '
   f'com o resto, afogariam visualmente toda a infraestrutura.')
 figura('10_reuso.jpg',
-       'Oficinas de conserto e comércio de usados, em seis grupos combináveis. Nenhum deles entra '
-       'no índice de maturidade: oficina de bicicleta é economia circular, mas não é coleta nem '
+       'Oficinas de conserto e comércio de usados, em cinco grupos combináveis. Nenhum deles entra '
+       'no índice de maturidade: reparo de objeto doméstico é economia circular, mas não é coleta nem '
        'reciclagem.')
 P('Entraram também três setores que a PNRS (Lei 12.305/2010) nomeia explicitamente e que o '
   'recorte antigo não alcançava: <b>pneus</b>, <b>eletroeletrônicos</b> e <b>baterias</b>.')
@@ -466,8 +551,8 @@ P('<b>Academia não aparece, e isso é limitação de fonte, não achado.</b> A 
   'resíduo nem de reparo. Mapeá-la exige outra fonte, como o Diretório de Grupos de Pesquisa do '
   'CNPq.')
 P('<b>Cada ponto abre com um pictograma do que a iniciativa faz</b> — caminhão para coleta, funil '
-  'para triagem, meia-volta para logística reversa, bicicleta para reparo de não-motorizados. São '
-  '16 ícones cobrindo os 16 tipos do mapa, na mesma cor que a categoria tem na legenda, e aparecem '
+  'para triagem, meia-volta para logística reversa, poltrona para reparo de mobiliário. São '
+  'um ícone para cada um dos 15 tipos do mapa, na mesma cor que a categoria tem na legenda, e aparecem '
   'também nas listas de camadas: um pictograma que só existe no popup é decoração, porque ninguém '
   'aprendeu o que ele significa.')
 P('A alternativa — exibir o <b>logo real</b> de cada empresa — foi medida e descartada. A base não '
@@ -568,23 +653,38 @@ tabela([
 P('As três últimas estavam indisponíveis durante o período eleitoral e foram incorporadas em '
   '20 de novembro de 2026.')
 P('Qualidade da localização', h2)
-P(f'Dos {milhar(N_EMPRESAS_BASE)} estabelecimentos da base, <b>{milhar(N_EMPRESAS_MAPA)} estão '
-  f'posicionados no mapa</b>. Nos {N_SEM_COORD} restantes a coordenada obtida pelo CEP foi '
-  'descartada por cair fora do limite do município declarado — preferiu-se não posicionar a '
-  'deixar um ponto no lugar errado.')
-P(f'Chegar a esse resultado exigiu duas etapas. A primeira localizou {milhar(GEO_REL["primeira_passada"])} '
-  f'endereços pelo OpenStreetMap, que mapeia mal as ruas de cidades pequenas: a taxa de falha foi '
+P(f'Dos {milhar(N_EMPRESAS_BASE)} estabelecimentos das duas bases do mapa principal, '
+  f'<b>{milhar(N_EMPRESAS_MAPA)} estão posicionados</b>. Dos {N_SEM_COORD} restantes, '
+  f'{N_FORA_DESCARTADO} tinham coordenada de CEP, mas ela foi descartada por cair fora do limite '
+  f'do município declarado; '
+  + ('o último não tem ' if N_FORA_SEM_CEP == 1 else f'os outros {N_FORA_SEM_CEP} não têm ')
+  + 'coordenada em fonte nenhuma. '
+  'Preferiu-se não posicionar a deixar um ponto no lugar errado, e o mapa lista um a um quais '
+  'são, com CNPJ e endereço.')
+_p1_end = GEO_REL['primeira_passada'] - GEO_REL['status'].get('cep_aproximado', 0)
+P(f'Chegar a esse resultado exigiu duas etapas na base de resíduos. A primeira resolveu '
+  f'{milhar(GEO_REL["primeira_passada"])} registros no OpenStreetMap — '
+  f'{milhar(_p1_end)} pelo endereço e {milhar(GEO_REL["status"].get("cep_aproximado", 0))} só '
+  f'pelo CEP, que é o terceiro recurso dessa mesma etapa. '
+  f'O OpenStreetMap mapeia mal as ruas de cidades pequenas: a taxa de falha foi '
   f'bem maior no interior do que na Grande São Paulo. Os {milhar(GEO_REL["faltou_apos_primeira"])} '
   f'que sobraram foram para a segunda etapa, que os localizou pelo CEP e recuperou '
   f'{milhar(GEO_REL["segunda_passada"])} deles — <b>cada coordenada foi conferida contra o limite '
-  'do município declarado</b>, descartando as que caíam fora dele.')
-P(f'Ao todo, {milhar(N_APROX)} pontos vieram de CEP — os {milhar(GEO_REL["segunda_passada"])} da '
-  f'segunda etapa mais {milhar(GEO_REL["status"].get("cep_aproximado", 0))} que a primeira já '
-  f'havia resolvido só pelo CEP. Destes, {milhar(N_APROX - N_CEP_GERAL)} têm <b>precisão de rua, '
-  f'não de número</b>, e {milhar(N_CEP_GERAL)} ({PCT_CEP_GERAL}%) vêm de CEP geral de município e '
-  'caem no <b>centro da cidade</b>. '
-  'Para a leitura do mapa isso não faz diferença; para conferir um endereço específico, sim. '
-  'Esses pontos aparecem marcados como aproximados ao clicar.')
+  'do município declarado</b>, descartando as que caíam fora dele. Os estabelecimentos de '
+  'logística reversa e remanufatura, acrescentados em novembro, passaram pela mesma consulta por '
+  'endereço em 26 e 27 de novembro.')
+P(f'Hoje o mapa principal está assim: <b>{milhar(N_PREC_NUM)} pontos ({PCT_PREC_NUM}%) no '
+  f'endereço</b>, achados rua e número no OpenStreetMap, e <b>{milhar(N_PREC_CEP)} '
+  f'({PCT_PREC_CEP}%) posicionados só pelo CEP</b>, que é o que resta quando o endereço não é '
+  f'encontrado. Destes últimos, {milhar(N_PREC_AREA)} caem no centro da área que o '
+  f'OpenStreetMap conhece para aquele CEP e {milhar(N_PREC_MUN)} no centro do município.')
+P('<b>Ponto de CEP não é ponto de rua.</b> Até 26/11/2026 este relatório dizia que esses pontos '
+  'tinham precisão de logradouro. Não têm: a base de CEPs devolve o centro do município para '
+  'quase todo CEP — 45.264 CEPs consultados caem em 880 coordenadas, e os 12.025 CEPs da capital '
+  'devolvem todos a Praça da Sé. A validação original não pegava isso porque só conferia se o '
+  'ponto caía dentro do município, o que um centroide sempre satisfaz. Ao clicar, o popup diz em '
+  'qual dos casos cada ponto está. Nada disso afeta contagem por município, região ou índice de '
+  'maturidade: esses vêm do município declarado no CNPJ, não da coordenada.', alerta)
 
 # ================================================================ 7. LIMITES
 P('Limites que é importante conhecer', h1)
@@ -597,10 +697,13 @@ P('A base é o cadastro de empresas da Receita Federal. Um município aparece se
   f'aparece como "{_bauru["estagio"]}" só porque nenhuma empresa de compostagem está registrada lá, '
   'mas o serviço pode ser operado pela prefeitura ou por uma empresa de outra cidade. Da mesma '
   'forma, serviços públicos e informais não aparecem.')
-P('Três das seis categorias circulares não existem no cadastro', h2)
-P('<b>Reuso, remanufatura e logística reversa</b> não têm atividade econômica própria na Receita '
-  'Federal: são exercidas por empresas registradas em outras atividades. Por isso aparecem com zero '
-  'no mapa. A ausência é da fonte, não da realidade.')
+P('Reuso, remanufatura e logística reversa: atividade declarada, não fluxo de material', h2)
+P('As três <b>têm</b> CNAE próprio e estão no mapa — ver a seção 5 deste relatório. Até 21/11/2026 '
+  'este documento afirmava o contrário, que elas não existiam no cadastro e por isso apareciam '
+  'com zero; era um limite do recorte de dez CNAEs, não da fonte. O limite verdadeiro é outro: o '
+  'CNAE diz a atividade registrada do estabelecimento, não quanto material efetivamente circula '
+  'por ele. Para logística reversa, o SINIR traz participação declarada por organização, e o '
+  'módulo de logística reversa do MMA ainda não publica o fluxo.')
 P('Papel, vidro e construção civil não se separam', h2)
 P('Só metal e plástico têm código de atividade próprio. Os demais materiais caem num código '
   'genérico e não podem ser distinguidos por esta fonte.')
@@ -623,6 +726,122 @@ P('Uma ressalva importante de leitura: a CETESB é fiscalização e o SINISA é 
   'medido. Onde há divergência, o mapa mostra as duas e diz de onde cada número vem.')
 
 # ================================================================ 8. PRÓXIMOS
+P('Preparação para a apresentação em evento', h1)
+P('Em 28/11/2026 o mapa foi revisto com uma pergunta específica: o que precisa mudar para '
+  'que ele seja entendido por quem o vê pela primeira vez — projetado num telão, ou aberto '
+  'no celular durante o evento. A revisão correu em seis frentes (leitura à distância, '
+  'primeiro uso por quem não conhece o tema, substituição do storymap, produtos de dados, '
+  'mecânica de interface e fidelidade ao escopo) e cada achado foi conferido contra o código '
+  'e contra os dados antes de entrar nesta lista.')
+
+P('O que já foi ajustado', h2)
+topico('<b>Celular.</b> O painel virou uma gaveta inferior de meia altura: o mapa fica em '
+       'cima e a legenda embaixo, visíveis ao mesmo tempo. Antes era um ou outro — a folha '
+       'ocupava a tela inteira quando aberta e, para não cobrir o mapa, abria fechada, de '
+       'modo que o celular mostrava um mapa colorido sem explicação nenhuma. Um toque no '
+       'cabeçalho expande a gaveta; o botão de fechar recolhe até a barra de título.')
+topico('<b>Primeira tela.</b> A abertura dizia "Escala 0-4" e "Maturidade da região", que é '
+       'o vocabulário de quem fez o mapa. Agora ela diz o que o mapa descobriu, com os três '
+       f'números que sustentam a afirmação: {N_RA_3MAIS} de {N_RA_TOTAL} regiões têm pelo menos '
+       f'três dos quatro serviços da cadeia, {milhar(N_MUN_COMPLETOS)} dos {milhar(N_MUN_TOTAL)} '
+       f'municípios têm os quatro, e {milhar(N_MUN_ZERO)} não têm nenhum. O vazio está dentro '
+       'das regiões, não entre elas.')
+topico('<b>A conclusão saiu do rodapé.</b> O achado que mais interessa à política pública — '
+       'o que determina a presença de infraestrutura é o tamanho do município, não a renda — '
+       'estava no fim do painel da quinta aba. Agora abre com o mapa, resumido, com link para '
+       'o cruzamento completo.')
+topico('<b>Enquadramento.</b> O painel é uma camada sobre o mapa, e o mapa não sabia disso: o '
+       'estado era centralizado na janela inteira, de modo que a faixa oeste — Presidente '
+       'Prudente e parte de Araçatuba — ficava atrás do painel. Agora o enquadramento usa o '
+       'espaço que sobra de verdade, e o estado aparece inteiro e maior.')
+topico('<b>Procedência.</b> O mapa não dizia de quando era o dado nem levava aos documentos. '
+       f'Um rodapé em todas as abas agora traz a data-base ({DATA_BASE_TXT}) e o link para os '
+       'três PDFs, que já eram publicados no mesmo endereço.')
+topico('<b>Ressalvas.</b> A nota sobre a precisão da geocodificação era a única caixa colorida '
+       'da tela de abertura, e falava de método antes de a pessoa saber o que era o mapa. Ela '
+       f'passou para um bloco recolhido cujo título já mostra os dois números que importam — '
+       f'"{PCT_NO_MAPA}% no mapa, {PCT_ENDERECO}% no endereço exato" —, e o bloco se abre '
+       'sozinho, dizendo quantos são, quando a região ou o município que está na tela tem '
+       'estabelecimentos fora do mapa. A conta também passou a fechar na própria frase: dos '
+       f'{milhar(N_FORA_TOTAL)} que ficam de fora, {milhar(N_FORA_RES)} são da base de resíduos '
+       f'e {milhar(N_FORA_AMPL)} da ampliação.')
+topico('<b>Rotação travada.</b> Dois dedos na tela giravam o mapa, e a rosa dos ventos não '
+       'acompanhava: depois do gesto ela apontava para o lado errado, sem como desfazer.')
+
+P('O que melhoraria o mapa e ainda não foi feito', h2)
+P('Os itens abaixo foram verificados um a um: <b>o dado existe e a implementação é possível '
+  'com as fontes que já estão no projeto</b>. Não entraram nesta rodada, que tratou do celular '
+  'e da tela de abertura. Estão em ordem de ganho por esforço.')
+tabela([
+    [Paragraph('Melhoria', cel_b), Paragraph('Por que importa no evento', cel_b),
+     Paragraph('Esforço', cel_b)],
+    [Paragraph('<b>Busca por município</b>', cel),
+     Paragraph('É a primeira coisa que qualquer pessoa da plateia tenta: "e a minha cidade?". '
+               'Hoje só se chega a um município caçando o polígono no mapa', cel),
+     Paragraph('Médio', cel)],
+    [Paragraph('<b>Ficha fixa da região e do município no painel</b>', cel),
+     Paragraph('A tabela de infraestrutura pedida na reunião de setembro (Coleta / Reciclagem / '
+               'Tratamento / Orgânicos) existe, mas só como etiqueta que segue o cursor e some '
+               'quando ele sai. Quem apresenta com controle remoto não consegue segurá-la, e ao '
+               'entrar no município ela deixa de aparecer', cel),
+     Paragraph('Baixo', cel)],
+    [Paragraph('<b>Nome das 16 regiões sobre o mapa</b>', cel),
+     Paragraph('A tela de abertura mostra dezesseis manchas coloridas sem nome. A plateia não '
+               'sabe de qual região se está falando sem que alguém diga', cel),
+     Paragraph('Baixo', cel)],
+    [Paragraph('<b>Explicar os dois totais</b>', cel),
+     Paragraph('O Hub conta os quatro serviços do índice e a aba Tratamento conta todas as '
+               'camadas, incluindo logística reversa e remanufatura. São recortes diferentes de '
+               'propósito, mas nada na tela diz isso — e a diferença aparece em números grandes', cel),
+     Paragraph('Baixo', cel)],
+    [Paragraph('<b>Ranking comparável das 16 regiões</b>', cel),
+     Paragraph('O escopo pede benchmarking regional e identificação de polos. Hoje dá para olhar '
+               'uma região de cada vez, não para compará-las numa tabela', cel),
+     Paragraph('Médio', cel)],
+    [Paragraph('<b>Agregar os pontos por município na aba Tratamento</b>', cel),
+     Paragraph('Vinte e quatro mil pontos sobrepostos em sete cores viram confete quando '
+               'projetados. É o problema de arquitetura da visualização levantado na análise de '
+               'setembro, resolvido no Hub e ainda aberto nessa aba', cel),
+     Paragraph('Alto', cel)],
+    [Paragraph('<b>Roteiro guiado de paradas</b>', cel),
+     Paragraph('O substituto possível do storymap: em vez de foto e história por empresa, de seis '
+               'a nove paradas que contam a história do território, cada uma mudando o estado do '
+               'mapa e trazendo um parágrafo. Serve de roteiro para quem apresenta e entrega a '
+               'mesma narrativa a quem abre o link depois, sozinho', cel),
+     Paragraph('Alto', cel)],
+    [Paragraph('<b>Endereço que reabre a vista exata, com QR na tela</b>', cel),
+     Paragraph('Permite preparar as telas antes da apresentação, colar uma vista específica num '
+               'slide e deixar a plateia abrir no celular exatamente o que está no telão', cel),
+     Paragraph('Médio', cel)],
+    [Paragraph('<b>Baixar o recorte em CSV</b>', cel),
+     Paragraph('O gestor sai do evento com a lista da região dele. Recomendado <b>sem telefone e '
+               'sem e-mail</b>: os dois campos estão na base, mas um botão de download os '
+               'transformaria em lista de prospecção, o que não é o propósito do mapa', cel),
+     Paragraph('Médio', cel)],
+    [Paragraph('<b>Escala de cor legível para daltônicos</b>', cel),
+     Paragraph('A escala de maturidade vai do vermelho ao verde, que é o par que mais colapsa na '
+               'forma mais comum de daltonismo. Há um segundo canal (a hachura), mas ele indica '
+               'cobertura, não maturidade', cel),
+     Paragraph('Alto', cel)],
+    [Paragraph('<b>Ficha regional de uma página, 16 PDFs</b>', cel),
+     Paragraph('Material para levar do evento: cada gestor sai com a folha da sua região, gerada '
+               'pela mesma esteira que produz estes documentos', cel),
+     Paragraph('Alto', cel)],
+    [Paragraph('<b>Para onde vai o resíduo</b>', cel),
+     Paragraph('Traçar o caminho dos municípios até o aterro que os recebe. É a visualização que '
+               'mais fala com política pública, e o dado de destino já está na base da CETESB', cel),
+     Paragraph('Alto', cel)],
+], [5.0 * cm, 9.6 * cm, 1.8 * cm])
+
+P('Duas decisões que não são nossas', h2)
+topico('<b>Onde o mapa vai rodar.</b> Palco com apresentador, totem de toque sem operador, ou '
+       'link no celular da plateia? Cada cenário pede ajustes diferentes — e o totem precisa de '
+       'um detalhe que os outros não precisam: voltar sozinho à tela inicial depois de alguns '
+       'minutos parado, para não ficar preso no município que o último visitante abriu.')
+topico('<b>Testar com três pessoas antes do evento.</b> Vinte minutos, com uma única tarefa: '
+       '"descubra como está a sua cidade". O que elas fizerem nos primeiros trinta segundos '
+       'decide, sem custo, boa parte das dúvidas de interface que restam.')
+
 P('Próximos passos sugeridos', h1)
 topico('<b>Levar a divergência SINISA × CETESB aos municípios</b>: os 139 municípios cuja massa '
        'declarada diverge mais de 2× da medida em fiscalização são uma lista acionável. Ou o dado '

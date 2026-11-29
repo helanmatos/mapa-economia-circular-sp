@@ -521,6 +521,39 @@ html,body{margin:0;height:100%;font-family:-apple-system,BlinkMacSystemFont,"Seg
 #painel.recolhido #painel-corpo{display:none}
 #painel.recolhido #painel-topo{border-bottom:0;padding-bottom:13px}
 
+/* ---------- cartão de abertura (só no nível estado do Hub) ----------
+   A primeira tela precisa dizer o que o mapa mostra antes de dizer como ele
+   pinta. Os números são grandes porque são lidos de longe, num projetor. */
+#abertura{margin:0 0 13px}
+.ab-frase{margin:0 0 10px;font-size:14.5px;line-height:1.3;font-weight:700;color:#1B5E20}
+.ab-nums{list-style:none;margin:0 0 10px;padding:0;display:flex;flex-direction:column;gap:7px}
+.ab-nums li{display:flex;gap:10px;align-items:baseline}
+.ab-nums b{flex-shrink:0;min-width:64px;font-size:17px;line-height:1.1;color:#1B5E20;
+  font-variant-numeric:tabular-nums}
+.ab-nums span{font-size:11.5px;line-height:1.32;color:#555}
+.ab-tese{margin:0 0 10px;padding:9px 11px;background:#F1F6EF;border-radius:9px;
+  font-size:11.5px;line-height:1.42;color:#444}
+.ab-tese b{color:#1B5E20}
+.ab-tese a{color:#1B5E20;text-decoration:underline;cursor:pointer}
+.ab-dica{margin:0;font-size:11.5px;line-height:1.35;color:#666}
+
+/* ---------- ressalvas recolhidas ----------
+   O conteúdo é o mesmo de antes, palavra por palavra. O que muda é que ele
+   deixou de ser a caixa mais chamativa da tela de abertura: a ressalva continua
+   a um clique, rotulada e com o número honesto visível fechada. */
+#qualidade{margin-top:14px}
+#qualidade>summary{list-style:none;cursor:pointer;padding:10px 0 0;border-top:1px solid #eee;
+  font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:#8a8a8a}
+#qualidade>summary::-webkit-details-marker{display:none}
+#qualidade>summary::before{content:'▸ ';color:#1B5E20}
+#qualidade[open]>summary::before{content:'▾ '}
+#qualidade>summary:hover{color:#1B5E20}
+
+/* ---------- procedência: de quando é o dado e onde está o método ---------- */
+#procedencia{margin-top:14px;padding-top:10px;border-top:1px solid #eee;
+  font-size:10.5px;line-height:1.5;color:#8a8a8a}
+#procedencia a{color:#1B5E20}
+
 .secao{font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:#8a8a8a;
   margin:15px 0 7px;padding-top:11px;border-top:1px solid #eee}
 .secao:first-child{margin-top:0;padding-top:0;border-top:0}
@@ -663,12 +696,50 @@ select.ctrl{flex:1;min-width:0;font:inherit;font-size:12px;padding:7px 8px;borde
              radial-gradient(circle at 75% 75%,#fff 1.4px,transparent 1.5px);
   background-size:9px 9px}
 
+/* ---------- celular: o painel vira gaveta inferior ----------
+   Antes o painel era uma folha ancorada no TOPO, com altura quase igual à da
+   tela: aberto, cobria o mapa inteiro. Para não cobrir, ele abria recolhido — e
+   aí o celular mostrava um mapa colorido sem legenda nenhuma, com a legenda
+   escondida atrás de um ☰ que ninguém procura. Era mapa OU legenda, nunca os
+   dois.
+
+   Gaveta de meia altura resolve: o mapa fica na metade de cima (e o fitBounds
+   sabe disso — ver paddingMapa()), a legenda na de baixo, e um toque no
+   cabeçalho alterna meia ↔ cheia. O ✕ continua recolhendo até a barra, para
+   quem quiser a tela toda de mapa. */
 @media (max-width:760px){
   #topo-linha{padding:8px 12px 0}
   #marca{font-size:13.5px}
-  #painel{top:10px;left:10px;right:10px;width:auto;max-height:calc(100% - 20px)}
-  #painel.recolhido{width:auto;right:auto}
+  /* A altura é % do #corpo, NUNCA vh. Com vh a gaveta se mede pela janela
+     inteira, que inclui os 89 px da barra de abas: a 86vh ela crescia para além
+     do topo do #corpo e o próprio cabeçalho — que é o botão de voltar para meia
+     altura — sumia atrás do #topo, que é opaco e tem z-index maior. Quem
+     expandisse a gaveta ficava sem mapa e sem como voltar, até recarregar.
+     Em celular real isso valia até em retrato, porque iOS e Android congelam o
+     vh no viewport sem a barra de endereço. */
+  #painel{top:auto;bottom:0;left:0;right:0;width:auto;height:52%;max-height:none;
+    border-radius:15px 15px 0 0;box-shadow:0 -5px 24px rgba(0,0,0,.18);
+    transition:height .2s ease}
+  #painel.cheio{height:88%}
+  #painel.recolhido{height:auto;width:auto;right:0}
+  #painel-topo{position:relative;padding:14px 14px 10px;cursor:pointer}
+  /* alça: diz que a gaveta se mexe, sem gastar uma linha de texto */
+  #painel-topo::before{content:'';position:absolute;top:6px;left:50%;width:36px;height:4px;
+    margin-left:-18px;border-radius:2px;background:#dadada}
+  /* alvo de dedo: 28 px erra, e errar aqui faz o oposto do pretendido —
+     o toque escapa para a alça e expande em vez de recolher */
+  #recolher{width:40px;height:36px;font-size:15px}
+  #painel-corpo{padding-bottom:22px}
   .kpis{grid-template-columns:1fr 1fr}
+
+  /* A gaveta encosta no bottom:0 e cobre toda a largura, inclusive recolhida.
+     Isso engolia a atribuição do OpenStreetMap/CARTO — que os termos de uso
+     exigem visível — e a barra de escala, num mapa cujo assunto é distância.
+     Os dois sobem para a faixa de mapa, que existe nos três estados. */
+  .maplibregl-ctrl-bottom-left,.maplibregl-ctrl-bottom-right{bottom:auto;top:0}
+  /* mesmo motivo: o aviso de basemap bloqueado ficava embaixo da gaveta, logo
+     invisível — justamente no cenário de wi-fi de evento que o criou */
+  :root.sem-basemap #aviso-basemap{top:10px;bottom:auto;left:10px;right:10px;max-width:none}
 }
 '''
 
@@ -717,6 +788,7 @@ const COR_TIPO = __COR_TIPO__;
 let geojsonReuso = {type: 'FeatureCollection', features: []};
 let reusoCarregado = false, reusoCarregando = false;
 const semCoordenada = __SEM_COORD__;
+const RESUMO_QUALIDADE = __RESUMO_QUALIDADE_JS__;
 const PALETA = __PALETA__;
 const ESTAGIOS = __ESTAGIOS__;
 const ESTAGIO_NOMES = __ESTAGIO_NOMES__;
@@ -821,8 +893,10 @@ let nivel = 'estado';          // hub: estado | regiao | municipio
 let raSel = null, munSel = null, munNome = null;
 // Cada nível tem a escala que faz sentido nele, e o padrão segue a navegação:
 //   estado  -> MÉDIA municipal das RAs. A escada composicional, agregada por região,
-//              volta a esconder o vazio interno: a 9ª Araçatuba seria "Circular" com
-//              UM único estabelecimento de tratamento e 34,9% dos municípios zerados.
+//              volta a esconder o vazio interno: uma RA inteira é "Circular" tendo um
+//              único estabelecimento de tratamento e um quarto dos municípios zerados.
+//              O caso concreto, com o número do dia, está no #aviso-escada — que é
+//              interpolado justamente para não envelhecer como este comentário fez.
 //   município -> ESCADA composicional (básico/estruturado/circular). Aqui não há
 //              agregação, então presença é a realidade local — e o nome comunica
 //              melhor que "2 de 4", além de separar os 209 "incipientes" que a
@@ -853,9 +927,40 @@ function limitesDe(feats) {
   feats.forEach(f => b.extend(limites(f)));
   return b;
 }
+const ehCelular = () => window.matchMedia('(max-width: 760px)').matches;
+
+/* O painel é um overlay: o mapa não sabe que ele existe, e o fitBounds centrava
+   o estado na janela INTEIRA — a faixa oeste (Presidente Prudente, parte de
+   Araçatuba) ficava atrás do painel, justamente a parte que o discurso chama de
+   deserto. O padding devolve ao enquadramento o espaço que sobra de verdade:
+   à direita do painel no computador, acima da gaveta no celular.
+
+   Os Math.min são trava, não estética: padding maior que o lado disponível faz
+   o MapLibre calcular escala negativa. A trava mede o CONTÊINER DO MAPA, não a
+   janela — o mapa vive dentro do #corpo, que é menor que a janela, e travar
+   pela janela deixava passar valores grandes demais em telas baixas.
+
+   Recolhida, a gaveta ainda ocupa a barra de título: esses pixels entram no
+   padding, senão a borda sul do estado fica atrás dela. */
+function paddingMapa() {
+  const p = document.getElementById('painel');
+  const c = map.getContainer();
+  const base = {top: 30, bottom: 30, left: 30, right: 30};
+  if (!p) return base;
+  const recolhido = p.classList.contains('recolhido');
+  if (ehCelular()) {
+    const h = recolhido ? p.offsetHeight + 6 : p.offsetHeight + 14;
+    return {...base, top: 20, left: 16, right: 16,
+            bottom: Math.max(20, Math.min(h, c.clientHeight - 90))};
+  }
+  if (recolhido) return base;
+  return {...base, left: Math.max(30, Math.min(p.offsetWidth + 28, c.clientWidth - 120))};
+}
+
 function enquadrarEstado(anim) {
   map.resize();
-  map.fitBounds(limitesDe(geojsonRA.features), {padding: 40, maxZoom: 9, duration: anim ? 600 : 0});
+  map.fitBounds(limitesDe(geojsonRA.features),
+                {padding: paddingMapa(), maxZoom: 9, duration: anim ? 600 : 0});
 }
 const vis = (id, v) => { if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', v ? 'visible' : 'none'); };
 
@@ -984,7 +1089,18 @@ function htmlPonto(p) {
     + (det ? `<p class="pop-det">${det}</p>` : '')
     + (ficha ? `<p class="pop-ficha">${ficha}</p>` : '')
     + `<p class="pop-end">${p.endereco}</p>`
-    + (p.aprox === true || p.aprox === 'true' ? '<p class="pop-aprox">Localização aproximada (centro do CEP)</p>' : '');
+    // Três níveis de precisão, não dois. Ver precisao() em dados_app.py: dizer
+    // "centro do CEP" para um ponto que está no centro do MUNICÍPIO prometia uma
+    // precisão que o dado não tem, e era o que este mapa fazia até 26/11/2026.
+    + (p.aprox === 'rua'
+         ? '<p class="pop-aprox">No logradouro, sem o número</p>'
+       : p.aprox === 'area'
+         ? '<p class="pop-aprox">Localização aproximada — endereço não encontrado,'
+           + ' o ponto cai no centro da área do CEP</p>'
+       : p.aprox === 'cep'
+         ? '<p class="pop-aprox">Localização aproximada — endereço não encontrado,'
+           + ' o ponto cai no centro do município</p>'
+       : '');
 }
 
 /* ================= filtros dos temas de pontos ================= */
@@ -1097,6 +1213,15 @@ function pintarHub() {
   // aviso quando o usuário força a escada no estado — é a leitura que esconde o vazio
   $('#aviso-escada').style.display =
     (corHub === 'estagio' && nivel === 'estado') ? '' : 'none';
+  // a frase do cartão explica a cor, então tem de mudar junto com ela: dizer
+  // "é a média" enquanto o mapa está pintado pela escada descreve outra tela
+  const cor = $('#ab-cor');
+  if (cor) {
+    cor.innerHTML = corHub === 'estagio'
+      ? 'A cor mostra <b>quais elos da cadeia existem</b> em algum ponto da região — '
+        + 'presença, não quantidade.'
+      : 'A cor de cada região é a <b>média</b> dos municípios dela.';
+  }
 }
 
 const OP_CHEIA = 0.75, OP_FRACA = 0.28;
@@ -1135,6 +1260,10 @@ function visibilidadeHub() {
     sincronizaPictogramas();
   }
   $('#leg-pins').style.display = mun ? '' : 'none';
+  // O cartão de abertura fala do estado inteiro. Ao descer para uma região ele
+  // deixa de ser a leitura da tela e vira ruído, então sai.
+  const ab = $('#abertura');
+  if (ab) ab.style.display = est ? '' : 'none';
   atualizarSemCoord();
   atualizarMinimapa();
   pintarHub();
@@ -1179,15 +1308,38 @@ function renderizarMaisSemCoord() {
 // Lista as empresas que existem na base mas não entraram no mapa. Aparece no nível
 // região (todas as da RA) e no nível município (só as dele): no estado a lista inteira
 // não ajudaria ninguém, e o número varia a cada atualização da base. Começa fechada: é uma ressalva, não o conteúdo principal.
+/* O título do bloco de ressalvas é estadual e fixo. Com a lista de empresas sem
+   coordenada agora DENTRO dele, quem abre uma região não tem como saber que
+   aquele recorte tem estabelecimentos fora do mapa — a informação existe, mas
+   atrás de um resumo que fala de outra coisa. Então o título passa a contar o
+   recorte, e o bloco abre sozinho quando há o que declarar. */
+let qualidadeAbertoPeloApp = false;
+function tituloQualidade(txt, abrir) {
+  const d = $('#qualidade');
+  if (!d) return;
+  d.querySelector('summary').textContent = txt;
+  if (abrir) { d.open = true; qualidadeAbertoPeloApp = true; }
+  // fecha só o que o app abriu: se foi a pessoa que abriu para ler o método,
+  // fechar na volta ao estado seria tirar da mão dela o que ela pediu
+  else if (qualidadeAbertoPeloApp) { d.open = false; qualidadeAbertoPeloApp = false; }
+}
+
 function atualizarSemCoord() {
   const bloco = $('#bloco-sem-coord');
-  if (nivel === 'estado') { bloco.style.display = 'none'; return; }
+  const semRessalva = () => {
+    bloco.style.display = 'none';
+    tituloQualidade(RESUMO_QUALIDADE, false);
+  };
+  if (nivel === 'estado') { semRessalva(); return; }
   listaSemCoord = nivel === 'municipio'
     ? semCoordenada.filter(e => e.municipio_norm === munSel)
     : semCoordenada.filter(e => e.ra === raSel);
-  if (!listaSemCoord.length) { bloco.style.display = 'none'; return; }
+  if (!listaSemCoord.length) { semRessalva(); return; }
 
   bloco.style.display = '';
+  tituloQualidade(
+    `Qualidade da localização — ${inteiro(listaSemCoord.length)} fora do mapa neste recorte`,
+    true);
   const n = listaSemCoord.length;
   $('#link-sem-coord').textContent =
     `${inteiro(n)} ${n === 1 ? 'empresa sem geolocalização definida' : 'empresas sem geolocalização definida'}`;
@@ -1237,7 +1389,7 @@ function irRegiao(ra) {
   $('#hub-vazio').style.display = 'none';
   visibilidadeHub();
   const fs = geojsonMun.features.filter(f => f.properties.regiao_administrativa === ra);
-  if (fs.length) map.fitBounds(limitesDe(fs), {padding: 30, maxZoom: 11, duration: 600});
+  if (fs.length) map.fitBounds(limitesDe(fs), {padding: paddingMapa(), maxZoom: 11, duration: 600});
 }
 function irMunicipio(norm, nome) {
   nivel = 'municipio'; munSel = norm; munNome = nome;
@@ -1250,7 +1402,7 @@ function irMunicipio(norm, nome) {
     vz.style.display = '';
     vz.innerHTML = `<div class="vazio">Nenhuma empresa ou usina mapeada em <b>${nome}</b> nesta base.</div>`;
   } else vz.style.display = 'none';
-  if (f) map.fitBounds(limites(f), {padding: 40, maxZoom: 14, duration: 600});
+  if (f) map.fitBounds(limites(f), {padding: paddingMapa(), maxZoom: 14, duration: 600});
 }
 
 /* ================= troca de tema ================= */
@@ -1345,7 +1497,7 @@ function trocarTema(novo) {
     const fs = filtroRA
       ? geojsonMun.features.filter(f => f.properties.regiao_administrativa === filtroRA)
       : null;
-    if (fs && fs.length) map.fitBounds(limitesDe(fs), {padding: 30, maxZoom: 10, duration: 500});
+    if (fs && fs.length) map.fitBounds(limitesDe(fs), {padding: paddingMapa(), maxZoom: 10, duration: 500});
     else enquadrarEstado(true);
   }
 }
@@ -1863,7 +2015,7 @@ document.querySelectorAll('.filtro-ra').forEach(s => s.addEventListener('change'
   aplicarFiltros();
   if (filtroRA) {
     const fs = geojsonMun.features.filter(f => f.properties.regiao_administrativa === filtroRA);
-    if (fs.length) map.fitBounds(limitesDe(fs), {padding: 30, maxZoom: 10, duration: 600});
+    if (fs.length) map.fitBounds(limitesDe(fs), {padding: paddingMapa(), maxZoom: 10, duration: 600});
   } else enquadrarEstado(true);
 }));
 
@@ -1883,14 +2035,69 @@ $('#link-sem-coord').addEventListener('click', (ev) => {
 $('#ver-mais').addEventListener('click', renderizarMaisSemCoord);
 
 const painel = $('#painel');
-$('#recolher').addEventListener('click', () => {
+$('#recolher').addEventListener('click', e => {
+  e.stopPropagation();          // senão o clique sobe para a alça e reabre a gaveta
   painel.classList.toggle('recolhido');
+  painel.classList.remove('cheio');
   $('#recolher').textContent = painel.classList.contains('recolhido') ? '☰' : '✕';
+  reenquadrarGaveta();
 });
-if (window.matchMedia('(max-width: 760px)').matches) {
-  painel.classList.add('recolhido');
-  $('#recolher').textContent = '☰';
+
+/* No celular o cabeçalho inteiro é a alça: um toque alterna meia altura e
+   altura cheia. No computador não faz nada — lá o painel não é gaveta. */
+$('#painel-topo').addEventListener('click', () => {
+  if (!ehCelular()) return;
+  if (painel.classList.contains('recolhido')) {
+    painel.classList.remove('recolhido');
+    $('#recolher').textContent = '✕';
+  } else {
+    painel.classList.toggle('cheio');
+  }
+  reenquadrarGaveta();
+});
+
+/* Girar o mapa não serve a nada aqui e tem volta difícil: a rosa dos ventos é
+   um SVG fixo que não acompanha o bearing, então depois de um gesto de dois
+   dedos ela passa a apontar errado — e o botão nativo que desfaz a rotação foi
+   removido do NavigationControl (showCompass:false). Mais simples não deixar
+   girar. */
+map.dragRotate.disable();
+map.touchZoomRotate.disableRotation();
+map.keyboard.disableRotation();   // shift+setas também girava
+map.touchPitch.disable();         // e dois dedos verticais ainda inclinavam
+
+/* Mexer na gaveta muda o espaço livre do mapa. Sem reenquadrar, recolher a
+   gaveta deixa o estado colado no topo com meia tela de oceano embaixo.
+   Só vale na abertura (Hub, nível estado): em qualquer outro lugar a pessoa
+   escolheu o enquadramento dela, e mover o mapa por baixo dela seria pior.
+
+   O atraso é maior que a transição de 0,2 s de propósito. Medir no clique dá a
+   altura ANTIGA, e `transitionend` não serve como gatilho único porque o estado
+   recolhido usa `height:auto`, que não anima e portanto nunca dispara o evento.
+
+   O timer é cancelável por dois motivos: toques seguidos na alça enfileiravam um
+   reenquadramento por toque, e um arrasto ou zoom feito dentro da janela de
+   240 ms era atropelado pelo enquadramento que já estava a caminho. Mexeu no
+   mapa, o reenquadramento é abandonado — a vontade de quem está no controle
+   vale mais que a simetria da tela. */
+let tGaveta = null;
+function reenquadrarGaveta() {
+  clearTimeout(tGaveta);
+  if (tema !== 'hub' || nivel !== 'estado') return;
+  tGaveta = setTimeout(() => enquadrarEstado(true), 240);
 }
+['dragstart', 'zoomstart', 'rotatestart'].forEach(
+  ev => map.on(ev, () => clearTimeout(tGaveta)));
+
+// o "ver o cruzamento" da abertura leva ao tema onde ele está inteiro
+const _cruzLink = $('#ir-cruzamento');
+if (_cruzLink) _cruzLink.addEventListener('click', () => {
+  trocarTema('contexto');
+  // trocar de aba não basta: o cruzamento fica abaixo da dobra do painel, e sem
+  // rolar até ele o link entrega "Perfil do município" em vez da resposta
+  const alvo = document.querySelector('.painel-tema[data-tema="contexto"] .kpis');
+  if (alvo) alvo.scrollIntoView({block: 'start', behavior: 'smooth'});
+});
 
 if (map.isStyleLoaded()) iniciar(); else map.once('style.load', iniciar);
 '''
@@ -1902,6 +2109,8 @@ if (map.isStyleLoaded()) iniciar(); else map.once('style.load', iniciar);
 from stats_geocodificacao import apura as _apura_geo
 _GEO = _apura_geo()
 TOTAL_BASE = _GEO['total']
+_n_usinas = sum(1 for f in D['pontos']['features']
+                if f['properties'].get('setor') == 'energia')
 _pct_geral = f'{100 * total_sem_coord / TOTAL_BASE:.0f}'
 _pct_melhor = f'{melhor_d["pct"]:.1f}'.replace('.', ',')
 _pct_pior = f'{pior_d["pct"]:.1f}'.replace('.', ',')
@@ -1911,14 +2120,67 @@ bloco_vazio = ('' if not n_zeros_falsos else f'''
             <span class="leg-txt">Conta no índice, mas <b>sem ponto no mapa</b><span
             class="leg-sub">o endereço não foi localizado — {n_zeros_falsos} municípios</span></span></div>''')
 
-_pct_coord = f'{100 * (TOTAL_BASE - total_sem_coord) / TOTAL_BASE:.1f}'.replace('.', ',')
+# A nota fala do MAPA PRINCIPAL, que são duas bases. Usar só a de resíduos dava
+# "100,0% estão no mapa" (arredondamento de 99,96%) e "Restam 6" — enquanto a
+# lista que o próprio app exibe logo abaixo tem 11, os 6 de resíduos mais 5 da
+# ampliação. Duas decimais, porque com uma o número vira 100,0% e se contradiz.
+_n_fora_mapa = len(D['sem_coordenada'])
+_n_base_mapa = len(D['pontos']['features']) - _n_usinas + _n_fora_mapa
+_pct_coord = f'{100 * (_n_base_mapa - _n_fora_mapa) / _n_base_mapa:.2f}'.replace('.', ',')
+# A conta precisa FECHAR na frase. Dizer "não localizou 2.597, recuperou 2.591,
+# restam 11" soma duas bases sem avisar: 2.597−2.591 dá 6, que são os de resíduos;
+# os outros 5 vêm da ampliação. E "listados aqui embaixo" apontava para o vazio na
+# tela de abertura, onde a lista é de propósito vazia — ela é por recorte.
+_fora_res = _GEO['sem_coord']
+_fora_ampl = _n_fora_mapa - _fora_res
+import collections as _col_app
+_PREC_APP = _col_app.Counter(f['properties'].get('aprox', '')
+                             for f in D['pontos']['features']
+                             if f['properties'].get('setor') != 'energia')
+_tot_prec = sum(_PREC_APP.values())
+_pct_num = f'{100 * (_PREC_APP["num"] + _PREC_APP[""]) / _tot_prec:.1f}'.replace('.', ',')
 nota_vies = (
-    f'<b>{_pct_coord}% dos estabelecimentos estão no mapa.</b> O Nominatim/OpenStreetMap não '
-    f'localizou {milhar(_GEO["faltou_apos_primeira"])} endereços de cidades pequenas do '
-    f'interior; uma segunda passada por CEP (BrasilAPI, com a coordenada validada contra o '
-    f'polígono do município) recuperou {milhar(_GEO["segunda_passada"])} '
-    f'deles. Restam <b>{milhar(total_sem_coord)}</b>. Pontos vindos de CEP têm precisão de '
-    f'logradouro, não de número, e o popup os marca como aproximados.')
+    f'<b>{_pct_coord}% dos estabelecimentos estão no mapa.</b> Na base de resíduos, o '
+    f'Nominatim/OpenStreetMap não localizou {milhar(_GEO["faltou_apos_primeira"])} endereços '
+    f'de cidades pequenas do interior; uma segunda passada por CEP (BrasilAPI, com a '
+    f'coordenada validada contra o polígono do município) recuperou '
+    f'{milhar(_GEO["segunda_passada"])} e deixou {milhar(_fora_res)}. Com '
+    f'{milhar(_fora_ampl)} da base de ampliação, são <b>{milhar(_n_fora_mapa)}</b> fora do '
+    f'mapa, que aparecem nomeados aqui quando você abre a região ou o município deles.<br><br>'
+    f'<b>{_pct_num}% dos pontos estão no endereço com número.</b> O resto cai na rua certa '
+    f'sem o número, no centro da área do CEP ou no centro do município — o popup de cada '
+    f'ponto diz qual é o caso dele.')
+
+# O número honesto fica visível com o bloco fechado: quem só passa os olhos vê
+# que 99,95% estão no mapa, e quem quer o método abre.
+# Os dois números juntos, não só o lisonjeiro: estar no mapa e estar no endereço
+# certo são perguntas diferentes, e a segunda é a que tem a resposta pior.
+resumo_qualidade = (f'Qualidade da localização — {_pct_coord}% no mapa, '
+                    f'{_pct_num}% no endereço exato')
+
+# ---------- cartão de abertura do Hub ----------
+# A primeira tela abria na legenda ("Escala 0-4", "Maturidade da região (média)"),
+# que é vocabulário de quem fez o mapa, não de quem olha. Num evento isso custa os
+# primeiros segundos, que são os únicos garantidos. O cartão diz o ACHADO antes da
+# régua — e o achado é o mesmo que a análise estratégica defende: a infraestrutura
+# existe em toda região e falta dentro delas.
+#
+# Todos os números saem do dado, nenhum é digitado: se a base mudar, a frase muda
+# junto. Por isso também o texto é condicional — "todas as 16 regiões" vira "14 das
+# 16" sozinho se o dia chegar.
+_dist_mun = mat['dist_municipal']
+N_MUN_TOTAL = mat['total_municipios']
+N_MUN_COMPLETOS = _dist_mun[4]
+N_MUN_ZERO = _dist_mun[0]
+# A conta por RA vem de maturidade.apura(), a mesma fonte que o relatório de
+# entrega lê. Já o DENOMINADOR vem da malha, não do dict: o dict é um GROUP BY
+# sobre o cadastro, então uma RA sem nenhum estabelecimento simplesmente não
+# apareceria nele — e "16 de 16" continuaria verdadeiro num estado que tivesse
+# perdido uma região inteira.
+_SRV_RA = mat['servicos_por_ra']
+N_RA_TOTAL = len(geojson_ra['features'])
+N_RA_3MAIS = sum(1 for f in geojson_ra['features']
+                 if _SRV_RA.get(f['properties']['regiao_administrativa'], 0) >= 3)
 
 aba_contexto = '''
       <button class="aba" data-tema="contexto">Contexto
@@ -2020,6 +2282,72 @@ if TEM_CONTEXTO and cruz:
     habitantes e a capital tem 11,9 milhões. Sobre o valor cru a correlação cai para
     {r_pop_bruta}, que mede essa assimetria e não a relação. O que separa os municípios não
     é ter 10 mil ou 12 mil habitantes, é ter 10 mil ou 100 mil.</p>'''
+
+# A tese do projeto estava no rodapé da quinta aba, depois de cinco legendas e
+# três notas. É a frase que responde ao item 10 do escopo e a que decide política
+# pública — sobe para a abertura, resumida, com link para o cruzamento inteiro.
+ab_tese = ''
+if TEM_CONTEXTO and cruz:
+    ab_tese = (
+        f'<p class="ab-tese">O que prevê a presença de infraestrutura é o <b>tamanho do '
+        f'município</b>, não a renda: a população mediana vai de {milhar(cruz["pop_med_n0"])} '
+        f'habitantes nos municípios sem nenhum serviço para {milhar(cruz["pop_med_n4"])} nos '
+        f'que têm os quatro, enquanto o IDHM mal se move. '
+        f'<a id="ir-cruzamento">Ver o cruzamento →</a></p>')
+
+abertura = f'''
+          <div id="abertura">
+            <p class="ab-frase">O vazio está <b>dentro</b> das regiões, não entre elas.</p>
+            <ul class="ab-nums">
+              <li><b>{N_RA_3MAIS} de {N_RA_TOTAL}</b><span>regiões têm pelo menos 3 dos 4
+                serviços da cadeia (coleta, reciclagem, tratamento e orgânicos) em algum
+                ponto do território</span></li>
+              <li><b>{milhar(N_MUN_COMPLETOS)}</b><span>dos {milhar(N_MUN_TOTAL)} municípios
+                têm os quatro serviços</span></li>
+              <li><b>{milhar(N_MUN_ZERO)}</b><span>não têm nenhum deles</span></li>
+            </ul>
+            {ab_tese}
+            <p class="ab-dica" id="ab-cor"></p>
+          </div>'''
+
+# O aviso da escada citava "34,9% dos municípios sem nada" na 9ª Araçatuba, valor
+# de uma base anterior: hoje são 10 de 43, ou 23,3%. Número digitado à mão
+# envelhece sem avisar, e este envelheceu ao lado do cartão novo. Passa a ser
+# interpolado, e a região é a que o próprio dado elege — a de maior vazio entre
+# as que a escada promoveria a "Circular".
+_CAND = [(ra, mat['classes_ra'][ra]) for ra, n in mat['servicos_por_ra'].items()
+         if n == 4 and ra in mat['classes_ra']]
+_RA_AVISO, _D_AVISO = max(_CAND, key=lambda x: x[1]['pct_vazio']) if _CAND else (None, None)
+_trat_aviso = next((f['properties']['tratamento'] for f in geojson_ra['features']
+                    if f['properties']['regiao_administrativa'] == _RA_AVISO), None)
+aviso_escada = ('' if not _RA_AVISO else (
+    f'No estado, a escada mede <b>presença em algum ponto da região</b> — a {_RA_AVISO} '
+    f'aparece como "Circular" tendo <b>'
+    + (f'um único</b> estabelecimento de tratamento' if _trat_aviso == 1
+       else f'{milhar(_trat_aviso)}</b> estabelecimentos de tratamento')
+    + f' e {dec(_D_AVISO["pct_vazio"], 1)}% dos municípios sem nada. '
+    f'Para comparar regiões, use a escala de média.'))
+
+# ---------- procedência ----------
+# "De quando é esse dado?" é a primeira pergunta de plateia técnica, e o app não
+# respondia: a data-base não aparecia em lugar nenhum da interface, e os três
+# PDFs — que são servidos pelo MESMO GitHub Pages, ao lado do index.html — não
+# tinham link. A data sai do nome do arquivo de cadastro, nunca digitada.
+import glob as _glob
+import re
+_cad = sorted(_glob.glob('cadastro_empresas_*.csv'))
+_m = re.search(r'(\d{4})(\d{2})(\d{2})', _cad[-1]) if _cad else None
+DATA_BASE = f'{_m.group(3)}/{_m.group(2)}/{_m.group(1)}' if _m else ''
+_DOCS = [('documento_completo_mapa_economia_circular.pdf', 'Método e fontes'),
+         ('analise_estrategica_mapa_economia_circular.pdf', 'Análise estratégica'),
+         ('relatorio_entrega_mapa_economia_circular.pdf', 'Relatório de entrega')]
+_links = ' · '.join(f'<a href="{a}" target="_blank" rel="noopener">{t}</a>'
+                    for a, t in _DOCS if os.path.exists(a))
+procedencia = (
+    f'<div id="procedencia">Cadastro de CNPJ da Receita Federal'
+    + (f', base de <b>{DATA_BASE}</b>' if DATA_BASE else '')
+    + '. Também CETESB, SINISA, SINIR, IBGE e ANEEL.'
+    + (f'<br>{_links}' if _links else '') + '</div>')
 
 grupo_res = legs_res = ''
 if TEM_RESIDUOS:
@@ -2170,6 +2498,7 @@ HTML = '''<!DOCTYPE html>
         <div class="painel-tema" data-tema="hub">
           <button id="voltar">← Voltar</button>
           <div id="trilha"></div>
+          __ABERTURA__
           <div class="seg" style="margin-bottom:11px">
             <button data-corhub="classe" class="on">Escala 0-4</button>
             <button data-corhub="estagio">Estágio da cadeia</button>
@@ -2178,11 +2507,7 @@ HTML = '''<!DOCTYPE html>
           <div id="leg-classe">__LEG_CLASSE__</div>
           <div id="leg-nivel" style="display:none">__LEG_NIVEL__</div>
           <div id="leg-estagio" style="display:none">__LEG_ESTAGIO__</div>
-          <p class="nota" id="aviso-escada" style="display:none">
-            No estado, a escada mede <b>presença em algum ponto da região</b> — a 9ª Araçatuba
-            aparece como "Circular" tendo <b>um único</b> estabelecimento de tratamento e 34,9%
-            dos municípios sem nada. Para comparar regiões, use a escala de média.
-          </p>
+          <p class="nota" id="aviso-escada" style="display:none">__AVISO_ESCADA__</p>
           <div id="leg-hachura">
             <div class="secao">Cobertura (hachura)</div>
             <div class="leg-item"><span class="sw hach-liso"></span>
@@ -2200,12 +2525,19 @@ HTML = '''<!DOCTYPE html>
           <p class="dica">Clique numa região para ver os municípios; clique num município
           para ver as empresas.</p>
           __BLOCO_VAZIO__
-          <div id="bloco-sem-coord" style="display:none">
-            <a href="#" id="link-sem-coord"></a>
-            <div id="corpo-sem-coord" style="display:none"></div>
-            <button id="ver-mais" style="display:none">Ver mais</button>
-          </div>
-          <p class="nota">__NOTA_VIES__</p>
+          <!-- A ressalva de geocodificação continua inteira, e continua sendo a
+               primeira coisa que alguém auditando o mapa encontra — mas deixou de
+               ocupar o espaço nobre da abertura. O resumo honesto fica no summary,
+               visível sem abrir. -->
+          <details id="qualidade">
+            <summary>__RESUMO_QUALIDADE__</summary>
+            <div id="bloco-sem-coord" style="display:none">
+              <a href="#" id="link-sem-coord"></a>
+              <div id="corpo-sem-coord" style="display:none"></div>
+              <button id="ver-mais" style="display:none">Ver mais</button>
+            </div>
+            <p class="nota">__NOTA_VIES__</p>
+          </details>
         </div>
 
         <!-- ---------- TRATAMENTO ---------- -->
@@ -2303,7 +2635,7 @@ HTML = '''<!DOCTYPE html>
           vezes a base de resíduos inteira —, e é por isso que vivem em tema separado:
           ligados junto com o resto, afogariam visualmente a infraestrutura de resíduo.</p>
           <p class="nota">Não entram no índice de maturidade, que mede especificamente a
-          cadeia de resíduo sólido. Oficina de bicicleta é economia circular, mas não é
+          cadeia de resíduo sólido. Um sapateiro é economia circular, mas não é
           infraestrutura de coleta ou reciclagem.</p>
           <p class="nota">Fica de fora o CNAE 9511-8/00 (reparação de computadores):
           55.913 estabelecimentos em que a amostra mostrou predomínio de prestador de
@@ -2311,6 +2643,7 @@ HTML = '''<!DOCTYPE html>
           e é revisável.</p>
         </div>
         __PAINEL_CTX__
+        __PROCEDENCIA__
 
       </div>
     </aside>
@@ -2344,6 +2677,7 @@ js = (JS
       .replace('__ESTAGIOS__', json.dumps(ESTAGIOS))
       .replace('__ESTAGIO_NOMES__', json.dumps([ESTAGIO_INFO[e][0] for e in ESTAGIOS],
                                                ensure_ascii=False))
+      .replace('__RESUMO_QUALIDADE_JS__', json.dumps(resumo_qualidade, ensure_ascii=False))
       .replace('__TEM_CONTEXTO__', 'true' if TEM_CONTEXTO else 'false'))
 
 html = (HTML
@@ -2352,6 +2686,10 @@ html = (HTML
         .replace('__CSS__', CSS)
         .replace('__ABA_CTX__', aba_contexto)
         .replace('__PAINEL_CTX__', painel_contexto)
+        .replace('__ABERTURA__', abertura)
+        .replace('__RESUMO_QUALIDADE__', resumo_qualidade)
+        .replace('__AVISO_ESCADA__', aviso_escada)
+        .replace('__PROCEDENCIA__', procedencia)
         .replace('__LEG_CLASSE__', leg_classe)
         .replace('__LEG_NIVEL__', leg_nivel)
         .replace('__LEG_ESTAGIO__', leg_estagio)

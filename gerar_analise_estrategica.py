@@ -20,10 +20,21 @@ con = duckdb.connect()
 
 t_res = "read_csv('empresas_sp_circular_enriquecido.csv', header=true, all_varchar=true)"
 t_en = "read_csv('energia_biomassa_biogas_enriquecido.csv', header=true, all_varchar=true)"
+# A ampliação de 21/11/2026 (reuso, logística reversa e remanufatura) também é
+# categoria circular e precisa entrar na contagem por categoria. Enquanto não
+# entrava, a tabela imprimia ZERO para essas três — e o texto em volta usava o
+# zero como achado, dizendo que elas "não existem no cadastro". Têm CNAE próprio
+# e somam dezenas de milhares de estabelecimentos; ver ampliacao_numeros.py.
+t_amp = "read_csv('empresas_sp_ampliacao_enriquecido.csv', header=true, all_varchar=true)"
 
 total_residuos = con.sql(f"SELECT count(*) FROM {t_res} WHERE latitude != ''").fetchone()[0]
 total_energia = con.sql(f"SELECT count(*) FROM {t_en}").fetchone()[0]
 total_geral = total_residuos + total_energia
+
+# A tabela de CATEGORIA CIRCULAR inclui a ampliação desde 27/11/2026; sem um
+# denominador próprio, as sete linhas somariam muito mais de 100%.
+total_ampliacao = con.sql(f"SELECT count(*) FROM {t_amp} WHERE latitude != ''").fetchone()[0]
+total_circular = total_geral + total_ampliacao
 
 por_ra = con.sql(f"""
     WITH u AS (
@@ -96,6 +107,8 @@ por_categoria = con.sql(f"""
         SELECT categoria_circular FROM {t_res} WHERE latitude != ''
         UNION ALL
         SELECT categoria_circular FROM {t_en}
+        UNION ALL
+        SELECT categoria_circular FROM {t_amp} WHERE latitude != ''
     )
     SELECT categoria_circular, count(*) n FROM u GROUP BY 1 ORDER BY 2 DESC
 """).fetchall()
@@ -170,7 +183,7 @@ def SP_(h=8): story.append(Spacer(1, h))
 
 P('Análise Estratégica', titulo)
 P('Mapa de Economia Circular — Estado de SP', sub)
-P('Itens 10 e 11 do Escopo de Construção · Revolução Circular, Geração 2027 (GD 1) · emitido em 06/07/2026, revisado em 21/11/2026', sub)
+P('Itens 10 e 11 do Escopo de Construção · Revolução Circular, Geração 2027 (GD 1) · emitido em 06/07/2026, revisado em 28/11/2026', sub)
 SP_(4)
 story.append(HRFlowable(width='100%', thickness=2, color=VERDE_MED, spaceAfter=10))
 
@@ -276,17 +289,19 @@ P('Classificando as iniciativas nas 6 categorias circulares previstas pela ISO 5
   'gestão linear de resíduos, conforme as limitações —, surge um desequilíbrio estrutural '
   'importante:')
 dados_cat = [[Paragraph('Categoria circular', cel_b), Paragraph('Iniciativas', cel_b), Paragraph('%', cel_b)]]
-categorias_todas = ['Reciclagem', 'Valorização energética', 'Tratamento/disposição', 'Bioeconomia', 'Reuso', 'Remanufatura', 'Logística reversa']
+# Por tamanho. A ordem fixa anterior empurrava Reuso, Remanufatura e Logística
+# reversa para o fim, pintadas de vermelho como "as 3 zeradas" — o que deixou de
+# ser verdade com a ampliação de 21/11/2026.
+categorias_todas = [c for c, _ in sorted(dict(por_categoria).items(), key=lambda kv: -kv[1]) if c]
 por_categoria_dict = dict(por_categoria)
 for cat in categorias_todas:
     n = por_categoria_dict.get(cat, 0)
-    pct = num(100*n/total_geral) + '%' if n else '—'
+    pct = num(100*n/total_circular) + '%' if n else '—'
     dados_cat.append([Paragraph(cat, cel), Paragraph(f'{n:,}'.replace(',', '.') if n else '0', cel), Paragraph(pct, cel)])
 tbl_cat = Table(dados_cat, colWidths=[7*cm, 4*cm, 3*cm])
 tbl_cat.setStyle(TableStyle([
     ('BACKGROUND', (0, 0), (-1, 0), VERDE_MED),
-    ('BACKGROUND', (0, -3), (-1, -1), colors.HexColor('#FFEBEE')),  # as 3 zeradas
-    ('ROWBACKGROUNDS', (0, 1), (-1, -4), [colors.white, colors.HexColor('#F5F5F5')]),
+    ('ROWBACKGROUNDS', (0, 1), (-1, -1), [colors.white, colors.HexColor('#F5F5F5')]),
     ('GRID', (0, 0), (-1, -1), 0.5, colors.HexColor('#CCCCCC')),
     ('ALIGN', (1, 0), (-1, -1), 'RIGHT'),
     ('TOPPADDING', (0, 0), (-1, -1), 4), ('BOTTOMPADDING', (0, 0), (-1, -1), 4),
@@ -311,14 +326,16 @@ P('— O <b>interior do estado concentra a quase totalidade da capacidade de Val
   'mais ampla nessas regiões.', item)
 grande_sp_fmt = f'{por_ra[0][1]:,}'.replace(',', '.')
 P(f'— A <b>Região Metropolitana (Grande SP) concentra {PCT_GSP}% de toda a base</b> '
-  f'({grande_sp_fmt} de {total_geral_fmt} iniciativas), mas é justamente onde a lacuna de logística '
-  f'reversa (não capturada) provavelmente mais dói: é a região de maior geração de resíduo urbano '
+  f'({grande_sp_fmt} de {total_geral_fmt} iniciativas), mas é justamente onde a lacuna de FLUXO de logística '
+  f'reversa provavelmente mais dói: é a região de maior geração de resíduo urbano '
   f'do estado — {RSU_GSP} das {RSU_TOTAL} t/dia medidas pela CETESB, {PCT_RSU_GSP}% do total — e '
   f'também a de maior geração por habitante ({RSU_PC_GSP} kg/hab.dia). Qual é a fatia de '
   'eletroeletrônicos e de embalagens nesse volume, nenhuma das fontes abertas usadas aqui mede.', item)
-P('— As <b>3 categorias com zero cobertura</b> (Reuso, Remanufatura, Logística reversa) '
-  'representam, ao mesmo tempo, a maior lacuna de dado e a maior oportunidade de diagnóstico '
-  'futuro — nenhuma política pública pode ser desenhada para o que não está medido.', item)
+P('— <b>Reuso é hoje a maior categoria do mapa</b>, e quase não se parece com infraestrutura '
+  'de resíduo: são oficinas de conserto e comércio de usados, micro e privadas, espalhadas por '
+  '602 municípios. Até 21/11/2026 as três categorias apareciam zeradas aqui, por limite do '
+  'recorte de CNAEs e não da fonte. A lacuna que resta não é de contagem, é de fluxo: quanto '
+  'material cada uma movimenta nenhuma base pública mede.', item)
 P('— <b>O vazio está dentro das regiões, não entre elas.</b> Todas as 16 Regiões Administrativas '
   'têm ao menos três dos quatro serviços da cadeia em algum ponto do território, o que faria o '
   f'estado parecer resolvido. Mas só {DIST[4]} dos {N_MUN} municípios têm a cadeia completa e '
@@ -347,8 +364,13 @@ kpi_dados = [
     [Paragraph('Nº de iniciativas mapeadas', cel), Paragraph(f'{total_geral:,}'.replace(',', '.'), cel)],
     [Paragraph('Cobertura territorial (municípios com ao menos 1 iniciativa)', cel),
      Paragraph(f'{PCT_COB}% ({COBERTOS} de {N_MUN})', cel)],
-    [Paragraph('% categoria Reciclagem', cel), Paragraph(num(100*por_categoria_dict.get("Reciclagem",0)/total_geral) + '%', cel)],
-    [Paragraph('% categoria Valorização energética', cel), Paragraph(num(100*por_categoria_dict.get("Valorização energética",0)/total_geral) + '%', cel)],
+    # Denominador = total_circular, o mesmo da tabela de categoria. Com
+    # total_geral (que exclui a ampliação) o MESMO indicador saía 94,3% aqui e
+    # 17,8% lá, no mesmo PDF.
+    [Paragraph('Nº de estabelecimentos circulares (com a ampliação)', cel),
+     Paragraph(f'{total_circular:,}'.replace(',', '.'), cel)],
+    [Paragraph('% categoria Reciclagem', cel), Paragraph(num(100*por_categoria_dict.get("Reciclagem",0)/total_circular) + '%', cel)],
+    [Paragraph('% categoria Valorização energética', cel), Paragraph(num(100*por_categoria_dict.get("Valorização energética",0)/total_circular) + '%', cel)],
     [Paragraph('RA mais concentrada', cel), Paragraph(f'{por_ra[0][0]} ({por_ra[0][1]:,} iniciativas)'.replace(',', '.'), cel)],
     [Paragraph('RA menos densa (por município)', cel), Paragraph(f'{por_ra_norm[0][0]} ({num(por_ra_norm[0][4])}/município)', cel)],
     [Paragraph('Maturidade média de infraestrutura (municipal)', cel),

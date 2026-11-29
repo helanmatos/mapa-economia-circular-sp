@@ -19,7 +19,11 @@ from playwright.sync_api import sync_playwright
 PORTA = sys.argv[1] if len(sys.argv) > 1 else os.environ.get('PORTA_APP', '8765')
 URL = f'http://127.0.0.1:{PORTA}/index.html'
 SAIDA = 'docs/capturas'
-VIEWPORT = {'width': 1400, 'height': 860}
+# 1.100 de altura, não 860: com o cartão de abertura e o rodapé de procedência
+# (28/11/2026) o painel do Hub passou a ter 915 px de conteúdo, e a 860 a captura
+# cortava a legenda de cobertura no meio — o documento mostrava uma tela que
+# parecia quebrada. Medido: a 1.100 o painel cabe inteiro, sem rolagem.
+VIEWPORT = {'width': 1400, 'height': 1100}
 
 # (arquivo, descrição, JS que monta o estado)
 CENARIOS = [

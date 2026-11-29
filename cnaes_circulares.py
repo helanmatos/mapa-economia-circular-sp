@@ -71,7 +71,6 @@ REUSO = {
     '9521500': 'Reparação de eletroeletrônicos de uso pessoal e doméstico',
     '9529101': 'Reparação de calçados, bolsas e artigos de viagem',
     '9529103': 'Reparação de relógios',
-    '9529104': 'Reparação de bicicletas e outros veículos não-motorizados',
     '9529105': 'Reparação de artigos do mobiliário',
     '9529106': 'Reparação de jóias',
     '9529199': 'Reparação de outros objetos pessoais e domésticos',
@@ -109,6 +108,14 @@ LOGISTICA_REVERSA = {
 EXCLUIDOS = {
     '9511800': 'Reparação e manutenção de computadores e periféricos '
                '(CNAE dominado por serviços de TI — ver nota acima)',
+    # Retirado em 26/11/2026 a pedido do cliente. Eram 1.728 estabelecimentos em
+    # 351 municípios, e tecnicamente a inclusão se sustentava (prolongar a vida de
+    # um produto em uso é R4 reparo). A exclusão é de ESCOPO, não de dado: para
+    # voltar, basta mover esta linha de volta para REUSO e recriar o grupo
+    # 'mobilidade' em dados_app.REUSO_GRUPOS — o ícone de bicicleta continua
+    # definido em icones.py justamente para isso.
+    '9529104': 'Reparação de bicicletas e outros veículos não-motorizados '
+               '(fora do escopo por decisão do cliente, 26/11/2026)',
 }
 
 # ----------------------------------------------------------------- consolidação
