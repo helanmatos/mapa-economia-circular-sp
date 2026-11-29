@@ -1969,23 +1969,21 @@ map.once('load', () => {
   map.touchPitch.disable();               // dois dedos inclinando
 });
 
-/* PENDÊNCIA CONHECIDA (29/11/2026): com estas travas o MapLibre 4.7.1 escreve
-   uma vez, em todo carregamento, "Map cannot fit within canvas with the given
-   bounds, padding, and/or offset".
+/* NOTA DE AMBIENTE (29/11/2026): servido por `python -m http.server` dentro do
+   painel de preview, o MapLibre 4.7.1 escreve uma vez por carregamento "Map
+   cannot fit within canvas with the given bounds, padding, and/or offset".
+   NO SITE PUBLICADO o console fica limpo — verificado no GitHub Pages depois
+   do deploy, em carregamentos repetidos.
 
-   O que FOI medido: nenhuma das cinco chamadas de fitBounds do app é a
-   responsável — interceptando todas elas no load, as duas que rodam têm folga
-   de 1056x748 px num canvas de 1440x808, e cameraForBounds com esses mesmos
-   argumentos devolve câmera válida. O enquadramento FINAL é correto e
-   determinístico: zoom 6,37, centro -50,01/-22,60, o estado inteiro dentro dos
-   limites em recargas repetidas, a 1440x900, 667x375 e 375x812. O aviso é de
-   uma tentativa intermediária que o ResizeObserver logo refaz.
+   Foi investigado antes de se descobrir que era do ambiente: nenhuma das cinco
+   chamadas de fitBounds é a responsável (interceptadas todas, as duas que rodam
+   no load têm folga de 1056x748 px num canvas de 1440x808, e cameraForBounds
+   com os mesmos argumentos devolve câmera válida), e o enquadramento final é
+   correto e determinístico — zoom 6,37, centro -50,01/-22,60, estado inteiro
+   visível, igual em recargas, a 1440x900, 667x375 e 375x812.
 
-   O que NÃO foi isolado: qual tentativa é descartada. A bisseção por linha deu
-   resultado contraditório — tirar uma das travas parecia resolver e depois
-   deixou de resolver —, o que indica corrida de tempo entre o load do estilo, o
-   ResizeObserver e o layout do painel, não uma linha culpada. Fica registrado
-   em vez de "resolvido" com uma explicação que os testes não sustentam. */
+   Fica registrado para que a próxima pessoa que vir o aviso no servidor local
+   não refaça a investigação: compare primeiro com o site publicado. */
 
 /* Mexer na gaveta muda o espaço livre do mapa. Sem reenquadrar, recolher a
    gaveta deixa o estado colado no topo com meia tela de oceano embaixo.
