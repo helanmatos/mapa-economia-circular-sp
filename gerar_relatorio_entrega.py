@@ -765,8 +765,31 @@ topico('<b>Ressalvas.</b> A nota sobre a precisão da geocodificação era a ún
        'estabelecimentos fora do mapa. A conta também passou a fechar na própria frase: dos '
        f'{milhar(N_FORA_TOTAL)} que ficam de fora, {milhar(N_FORA_RES)} são da base de resíduos '
        f'e {milhar(N_FORA_AMPL)} da ampliação.')
-topico('<b>Rotação travada.</b> Dois dedos na tela giravam o mapa, e a rosa dos ventos não '
-       'acompanhava: depois do gesto ela apontava para o lado errado, sem como desfazer.')
+topico('<b>Rotação travada.</b> Dois dedos na tela giravam e inclinavam o mapa, e a rosa dos '
+       'ventos não acompanhava: depois do gesto ela apontava para o lado errado, sem como '
+       'desfazer.')
+topico('<b>A aba Contexto passou a responder ao toque.</b> Ela só reagia ao ponteiro do mouse '
+       'parado sobre o município. Num equipamento de toque a aba inteira ficava inerte: tocar '
+       'uma cidade não fazia nada, e nada na tela dizia por quê. Agora o toque abre a mesma '
+       'ficha com população, densidade, IDHM, indústria e serviços circulares.')
+topico('<b>Alvos dimensionados para o dedo</b> onde o equipamento é de toque — caixas de '
+       'seleção, botões e o fecho do painel —, sem mudar nada em quem usa mouse. A regra olha '
+       'o tipo de ponteiro, não o tamanho da tela: um totem de toque pode ter 1920 px de '
+       'largura e ainda assim precisar de alvos maiores.')
+
+P('Modo totem', h2)
+P('Como a apresentação será num totem, o mapa ganhou um modo próprio, ligado pelo endereço:')
+P('<font face="Courier">https://helanmatos.github.io/mapa-economia-circular-sp/?totem=3</font>', caixa)
+P('Nesse modo, o mapa <b>volta sozinho à tela inicial</b> depois de alguns minutos parado. Sem '
+  'isso, o totem amanhece preso no município que o último visitante abriu, e quem chega encontra '
+  'um recorte sem contexto em vez da abertura. O número depois do sinal de igual são os minutos '
+  'de espera (<font face="Courier">?totem=3</font> são três minutos); sem número, são três. '
+  'Qualquer toque, clique, tecla ou rolagem reinicia a contagem, então o modo não interrompe '
+  'ninguém no meio da leitura.')
+P('O modo fica atrás do endereço de propósito. Ligado para todos, ele apagaria a tela de quem '
+  'está lendo o mapa no próprio celular — no totem isso é a função, no telefone de uma pessoa '
+  'seria um defeito. O endereço sem <font face="Courier">?totem</font> continua sendo o normal, '
+  'e é o que deve ser divulgado ao público.')
 
 P('O que melhoraria o mapa e ainda não foi feito', h2)
 P('Os itens abaixo foram verificados um a um: <b>o dado existe e a implementação é possível '
@@ -833,14 +856,18 @@ tabela([
      Paragraph('Alto', cel)],
 ], [5.0 * cm, 9.6 * cm, 1.8 * cm])
 
-P('Duas decisões que não são nossas', h2)
-topico('<b>Onde o mapa vai rodar.</b> Palco com apresentador, totem de toque sem operador, ou '
-       'link no celular da plateia? Cada cenário pede ajustes diferentes — e o totem precisa de '
-       'um detalhe que os outros não precisam: voltar sozinho à tela inicial depois de alguns '
-       'minutos parado, para não ficar preso no município que o último visitante abriu.')
+P('O que ainda vale decidir', h2)
 topico('<b>Testar com três pessoas antes do evento.</b> Vinte minutos, com uma única tarefa: '
        '"descubra como está a sua cidade". O que elas fizerem nos primeiros trinta segundos '
-       'decide, sem custo, boa parte das dúvidas de interface que restam.')
+       'decide, sem custo, boa parte das dúvidas de interface que restam. Nenhum dos ajustes '
+       'acima foi testado com gente de fora do projeto.')
+topico('<b>Se o totem for de toque, não haverá teclado</b> — e é bom saber disso antes de '
+       'escolher as próximas melhorias. A busca por município, por exemplo, é a primeira coisa '
+       'que uma pessoa tenta, mas depende de digitar: num totem sem teclado físico ela só serve '
+       'se o equipamento mostrar o teclado virtual. Vale confirmar com quem monta o estande.')
+topico('<b>Levar o mapa também num notebook</b>, além do totem. Se o totem falhar no dia, ou se '
+       'a conversa pedir uma região específica, o mapa no notebook responde mais rápido do que '
+       'um totem de toque — e o endereço é o mesmo, sem o <font face="Courier">?totem</font>.')
 
 P('Próximos passos sugeridos', h1)
 topico('<b>Levar a divergência SINISA × CETESB aos municípios</b>: os 139 municípios cuja massa '

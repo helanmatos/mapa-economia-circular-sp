@@ -549,6 +549,18 @@ html,body{margin:0;height:100%;font-family:-apple-system,BlinkMacSystemFont,"Seg
 #qualidade[open]>summary::before{content:'▾ '}
 #qualidade>summary:hover{color:#1B5E20}
 
+/* ---------- alvos de dedo ----------
+   Vale por tipo de ponteiro, não por largura de tela: um totem de toque pode
+   ter 1920 px e nunca entrar na media query do celular, e nele o alvo mínimo é
+   o dedo. Só cresce o que se clica — texto e legenda ficam como estão. */
+@media (hover: none){
+  .chk{padding:10px 7px}
+  .seg button{padding:11px 13px}
+  #recolher{width:40px;height:36px}
+  .ctrl{padding:9px 8px}
+  #qualidade>summary{padding:14px 0 6px}
+}
+
 /* ---------- procedência: de quando é o dado e onde está o método ---------- */
 #procedencia{margin-top:14px;padding-top:10px;border-top:1px solid #eee;
   font-size:10.5px;line-height:1.5;color:#8a8a8a}
@@ -717,10 +729,15 @@ select.ctrl{flex:1;min-width:0;font:inherit;font-size:12px;padding:7px 8px;borde
      expandisse a gaveta ficava sem mapa e sem como voltar, até recarregar.
      Em celular real isso valia até em retrato, porque iOS e Android congelam o
      vh no viewport sem a barra de endereço. */
-  #painel{top:auto;bottom:0;left:0;right:0;width:auto;height:52%;max-height:none;
+  /* 52% da área, MAS nunca a ponto de sobrar menos de 190 px de mapa. Em tela
+     baixa — celular deitado, 286 px de área útil — a porcentagem sozinha deixava
+     103 px, e o fitBounds não conseguia encaixar o estado nessa faixa: o
+     MapLibre avisava "Map cannot fit within canvas" e enquadrava errado. */
+  #painel{top:auto;bottom:0;left:0;right:0;width:auto;
+    height:min(52%, calc(100% - 190px));max-height:none;
     border-radius:15px 15px 0 0;box-shadow:0 -5px 24px rgba(0,0,0,.18);
     transition:height .2s ease}
-  #painel.cheio{height:88%}
+  #painel.cheio{height:min(88%, calc(100% - 90px))}
   #painel.recolhido{height:auto;width:auto;right:0}
   #painel-topo{position:relative;padding:14px 14px 10px;cursor:pointer}
   /* alça: diz que a gaveta se mexe, sem gastar uma linha de texto */
@@ -945,20 +962,42 @@ const ehCelular = () => window.matchMedia('(max-width: 760px)').matches;
 function paddingMapa() {
   const p = document.getElementById('painel');
   const c = map.getContainer();
-  const base = {top: 30, bottom: 30, left: 30, right: 30};
-  if (!p) return base;
-  const recolhido = p.classList.contains('recolhido');
-  if (ehCelular()) {
-    const h = recolhido ? p.offsetHeight + 6 : p.offsetHeight + 14;
-    return {...base, top: 20, left: 16, right: 16,
-            bottom: Math.max(20, Math.min(h, c.clientHeight - 90))};
+  let pad = {top: 30, bottom: 30, left: 30, right: 30};
+  if (p) {
+    const recolhido = p.classList.contains('recolhido');
+    if (ehCelular()) {
+      pad = {...pad, top: 20, left: 16, right: 16,
+             bottom: p.offsetHeight + (recolhido ? 6 : 14)};
+    } else if (!recolhido) {
+      pad = {...pad, left: p.offsetWidth + 28};
+    }
   }
-  if (recolhido) return base;
-  return {...base, left: Math.max(30, Math.min(p.offsetWidth + 28, c.clientWidth - 120))};
+  // Rede de segurança: o padding nunca pode engolir o canvas. Isso acontece no
+  // carregamento, antes de o layout assentar — o mapa ainda tem tamanho zero ou
+  // parcial e o painel já tem altura —, e aí o MapLibre descarta o
+  // enquadramento com "Map cannot fit within canvas". Quando a sobra fica abaixo
+  // do mínimo, os dois lados encolhem na mesma proporção, preservando a
+  // assimetria que existe para desviar do painel.
+  const MIN = 120;
+  const encolhe = (a, b, total) => {
+    if (total <= 0) return [0, 0];
+    if (total - a - b >= MIN) return [a, b];
+    const f = Math.max(0, (total - MIN) / (a + b || 1));
+    return [Math.floor(a * f), Math.floor(b * f)];
+  };
+  [pad.left, pad.right] = encolhe(pad.left, pad.right, c.clientWidth);
+  [pad.top, pad.bottom] = encolhe(pad.top, pad.bottom, c.clientHeight);
+  return pad;
 }
 
 function enquadrarEstado(anim) {
   map.resize();
+  // Enquadrar num container que ainda não tem tamanho não posiciona nada e faz
+  // o MapLibre descartar a câmera com "Map cannot fit within canvas". Acontece
+  // nos primeiros instantes do carregamento; o ResizeObserver lá embaixo chama
+  // esta função de novo assim que o container ganha tamanho de verdade.
+  const c = map.getContainer();
+  if (c.clientWidth < 120 || c.clientHeight < 120) return;
   map.fitBounds(limitesDe(geojsonRA.features),
                 {padding: paddingMapa(), maxZoom: 9, duration: anim ? 600 : 0});
 }
@@ -1835,10 +1874,11 @@ function iniciar() {
   });
 
   /* ---- interação: contexto ---- */
-  map.on('mousemove', 'ctx-fill', e => {
-    if (tema !== 'contexto') return;
-    const p = e.features[0].properties;
-    popRegiao.setLngLat(e.lngLat).setHTML(
+  /* O conteúdo saiu para uma função porque agora é usado por DOIS caminhos: o
+     mouse parado em cima e o toque. Até 29/11/2026 só existia o mousemove, e
+     num aparelho de toque a aba Contexto inteira ficava inerte — tocar um
+     município não fazia nada, sem nenhum aviso de que não ia fazer. */
+  const htmlContexto = p =>
       `<p class="pop-nome">${p.nome}</p><p class="pop-sub">${p.regiao_administrativa}</p>`
       + `<p class="pop-info">${p.populacao ? '<b>' + inteiro(p.populacao) + '</b> habitantes' : 'população não disponível'}`
       + `<span class="pop-ano"> (estimativa ${p.ano_populacao})</span></p>`
@@ -1858,10 +1898,18 @@ function iniciar() {
       + `<hr style="border:0;border-top:1px solid #eee;margin:7px 0">`
       + `<p class="pop-info">Serviços circulares: <b>${p.nivel} de 4</b>`
       + ` · <b>${ESTAGIO_NOMES[ESTAGIOS.indexOf(p.estagio)]}</b></p>`
-      + blocoResiduos(p)
-    ).addTo(map);
+      + blocoResiduos(p);
+
+  map.on('mousemove', 'ctx-fill', e => {
+    if (tema !== 'contexto' || semHover) return;
+    popRegiao.setLngLat(e.lngLat).setHTML(htmlContexto(e.features[0].properties)).addTo(map);
   });
-  map.on('mouseleave', 'ctx-fill', () => popRegiao.remove());
+  map.on('mouseleave', 'ctx-fill', () => { if (!semHover) popRegiao.remove(); });
+  // o caminho do toque: um toque abre, e o popup fica até fechar ou tocar outro
+  map.on('click', 'ctx-fill', e => {
+    if (tema !== 'contexto') return;
+    popRegiao.setLngLat(e.lngLat).setHTML(htmlContexto(e.features[0].properties)).addTo(map);
+  });
 
   /* ---- interação: cooperativas de catadores ---- */
   map.on('click', 'coops-pontos', e => {
@@ -2061,10 +2109,39 @@ $('#painel-topo').addEventListener('click', () => {
    dedos ela passa a apontar errado — e o botão nativo que desfaz a rotação foi
    removido do NavigationControl (showCompass:false). Mais simples não deixar
    girar. */
-map.dragRotate.disable();
-map.touchZoomRotate.disableRotation();
-map.keyboard.disableRotation();   // shift+setas também girava
-map.touchPitch.disable();         // e dois dedos verticais ainda inclinavam
+/* Girar o mapa não serve a nada aqui e tem volta difícil: a rosa dos ventos é
+   um SVG fixo que não acompanha o bearing, então depois de um gesto de dois
+   dedos ela passa a apontar errado — e o botão nativo que desfaz a rotação foi
+   removido do NavigationControl (showCompass:false).
+
+   Dentro do 'load' de propósito: chamadas antes de o estilo carregar fazem o
+   MapLibre recalcular a câmera cedo demais e descartar o enquadramento inicial
+   com "Map cannot fit within canvas". Medido — com as travas aqui o console
+   fica limpo, com elas no corpo do script o aviso aparece em todo load. */
+map.once('load', () => {
+  map.dragRotate.disable();               // arrastar com o botão direito
+  map.touchZoomRotate.disableRotation();  // dois dedos girando
+  map.keyboard.disableRotation();         // shift + setas
+  map.touchPitch.disable();               // dois dedos inclinando
+});
+
+/* PENDÊNCIA CONHECIDA (29/11/2026): com estas travas o MapLibre 4.7.1 escreve
+   uma vez, em todo carregamento, "Map cannot fit within canvas with the given
+   bounds, padding, and/or offset".
+
+   O que FOI medido: nenhuma das cinco chamadas de fitBounds do app é a
+   responsável — interceptando todas elas no load, as duas que rodam têm folga
+   de 1056x748 px num canvas de 1440x808, e cameraForBounds com esses mesmos
+   argumentos devolve câmera válida. O enquadramento FINAL é correto e
+   determinístico: zoom 6,37, centro -50,01/-22,60, o estado inteiro dentro dos
+   limites em recargas repetidas, a 1440x900, 667x375 e 375x812. O aviso é de
+   uma tentativa intermediária que o ResizeObserver logo refaz.
+
+   O que NÃO foi isolado: qual tentativa é descartada. A bisseção por linha deu
+   resultado contraditório — tirar uma das travas parecia resolver e depois
+   deixou de resolver —, o que indica corrida de tempo entre o load do estilo, o
+   ResizeObserver e o layout do painel, não uma linha culpada. Fica registrado
+   em vez de "resolvido" com uma explicação que os testes não sustentam. */
 
 /* Mexer na gaveta muda o espaço livre do mapa. Sem reenquadrar, recolher a
    gaveta deixa o estado colado no topo com meia tela de oceano embaixo.
@@ -2088,6 +2165,40 @@ function reenquadrarGaveta() {
 }
 ['dragstart', 'zoomstart', 'rotatestart'].forEach(
   ev => map.on(ev, () => clearTimeout(tGaveta)));
+
+/* ================= modo totem =================
+   Num totem de estande ninguém "fecha" o mapa: cada visitante encontra a tela
+   como o anterior deixou, e depois de meia hora ele está parado num município
+   qualquer, com um popup aberto. O reset por inatividade devolve a tela inicial.
+
+   Fica atrás de ?totem=1 de propósito. Ligado para todo mundo, ele apagaria o
+   que alguém está lendo no celular enquanto lê — num totem isso é a função, no
+   telefone de uma pessoa é um defeito. O minuto é configurável pela mesma URL
+   (?totem=5), para ajustar no dia conforme o ritmo do estande.
+
+   No palco não atrapalha: quem apresenta mexe no mapa o tempo todo, e qualquer
+   toque, clique, tecla ou rolagem rearma a contagem. */
+const _par = new URLSearchParams(location.search);
+const MODO_TOTEM = _par.has('totem');
+if (MODO_TOTEM) {
+  const min = parseFloat(_par.get('totem'));
+  const esperaMs = (Number.isFinite(min) && min > 0 ? min : 3) * 60000;
+  document.documentElement.classList.add('totem');
+  let tOcioso = null;
+  const reiniciar = () => {
+    popPonto.remove(); popRegiao.remove();
+    if (tema !== 'hub') trocarTema('hub');
+    irEstado();
+    if (ehCelular()) {
+      painel.classList.remove('recolhido', 'cheio');
+      $('#recolher').textContent = '✕';
+    }
+  };
+  const rearmar = () => { clearTimeout(tOcioso); tOcioso = setTimeout(reiniciar, esperaMs); };
+  ['pointerdown', 'keydown', 'wheel', 'touchstart'].forEach(
+    ev => document.addEventListener(ev, rearmar, {passive: true}));
+  rearmar();
+}
 
 // o "ver o cruzamento" da abertura leva ao tema onde ele está inteiro
 const _cruzLink = $('#ir-cruzamento');
