@@ -74,18 +74,6 @@ html,body{margin:0;height:100%;font-family:-apple-system,BlinkMacSystemFont,"Seg
 #qualidade[open]>summary::before{content:'▾ '}
 #qualidade>summary:hover{color:#1B5E20}
 
-/* ---------- alvos de dedo ----------
-   Vale por tipo de ponteiro, não por largura de tela: um totem de toque pode
-   ter 1920 px e nunca entrar na media query do celular, e nele o alvo mínimo é
-   o dedo. Só cresce o que se clica — texto e legenda ficam como estão. */
-@media (hover: none){
-  .chk{padding:10px 7px}
-  .seg button{padding:11px 13px}
-  #recolher{width:40px;height:36px}
-  .ctrl{padding:9px 8px}
-  #qualidade>summary{padding:14px 0 6px}
-}
-
 /* ---------- procedência: de quando é o dado e onde está o método ---------- */
 #procedencia{margin-top:14px;padding-top:10px;border-top:1px solid #eee;
   font-size:10.5px;line-height:1.5;color:#8a8a8a}
@@ -145,6 +133,22 @@ select.ctrl{flex:1;min-width:0;font:inherit;font-size:12px;padding:7px 8px;borde
   margin-top:8px;line-height:1.4}
 
 /* ---------- controles do canto superior direito ---------- */
+/* Voltar à vista do estado. Existe porque não havia NENHUM caminho de volta
+   para quem usa só o dedo: o botão "← Voltar" é exclusivo do Hub e some no
+   nível estado, a trilha não é clicável no passo atual, e a aba Contexto não
+   tem nem um nem outro. Um gesto de pinça errado deixava o visitante preso num
+   recorte sem nome, e o totem assim até o reset por inatividade. */
+/* abaixo do minimapa, que começa em 160px e mede 116px mais o padding e
+   o rótulo — os dois dividiam o mesmo topo e o minimapa, por vir depois no DOM,
+   cobria o botão inteiro */
+#ver-estado{position:absolute;top:calc(160px + 116px + 34px);right:10px;z-index:2;
+  background:rgba(255,255,255,.94);border:0;border-radius:6px;
+  box-shadow:0 1px 4px rgba(0,0,0,.2);cursor:pointer;
+  padding:7px 9px;font:inherit;font-size:10.5px;line-height:1.15;font-weight:700;
+  color:#1B5E20;text-align:center;max-width:64px}
+#ver-estado:hover{background:#fff}
+@media (hover: none){ #ver-estado{padding:11px 10px;font-size:11.5px;max-width:74px} }
+
 #norte{position:absolute;top:112px;right:10px;z-index:2;width:29px;height:40px;
   background:rgba(255,255,255,.94);border-radius:6px;box-shadow:0 1px 4px rgba(0,0,0,.2);
   display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;
@@ -163,6 +167,7 @@ select.ctrl{flex:1;min-width:0;font:inherit;font-size:12px;padding:7px 8px;borde
 @media (max-width:760px){
   #minimapa{display:none}
   #norte{top:106px}
+  #ver-estado{top:154px}
 }
 
 /* Aviso que só aparece quando o basemap externo foi bloqueado — ver
@@ -283,6 +288,31 @@ select.ctrl{flex:1;min-width:0;font:inherit;font-size:12px;padding:7px 8px;borde
      invisível — justamente no cenário de wi-fi de evento que o criou */
   :root.sem-basemap #aviso-basemap{top:10px;bottom:auto;left:10px;right:10px;max-width:none}
 }
+
+/* ---------- alvos de dedo ----------
+   Vale por tipo de ponteiro, não por largura de tela: um totem de toque pode
+   ter 1920 px e nunca entrar na media query do celular, e nele o alvo mínimo é
+   o dedo. Só cresce o que se clica — texto e legenda ficam como estão.
+
+   O bloco mora no FIM do CSS, depois das regras-base, e usa `select.ctrl` e não
+   `.ctrl`. Media query não acrescenta especificidade: com `.ctrl` (0,1,0) a
+   regra perdia para `select.ctrl` (0,1,1) e o seletor de região continuava com
+   o alvo de mouse num aparelho de dedo — regra escrita, sem efeito nenhum. */
+@media (hover: none){
+  .chk{padding:10px 7px}
+  .seg button{padding:11px 13px}
+  #recolher{width:40px;height:36px}
+  select.ctrl{padding:9px 8px}
+  #qualidade>summary{padding:14px 0 6px}
+  /* os dois alvos que mais importam num totem: fechar a ficha e desfazer um
+     zoom acidental. O X do MapLibre é só o glifo (20x18) e os botões de zoom
+     têm 29 px — pequenos demais para o dedo, e o zoom é a única volta de um
+     gesto de pinça sem querer. */
+  .maplibregl-popup-close-button{width:40px;height:40px;font-size:21px;line-height:1;
+    display:grid;place-items:center}
+  .maplibregl-ctrl-group button{width:42px;height:42px}
+  #trilha .passo{display:inline-block;padding:9px 4px}
+}
 </style>
 </head>
 <body>
@@ -322,6 +352,7 @@ select.ctrl{flex:1;min-width:0;font:inherit;font-size:12px;padding:7px 8px;borde
       </svg>
       <span>N</span>
     </div>
+    <button id="ver-estado" title="Voltar à vista do estado inteiro">Estado<br>inteiro</button>
     <div id="minimapa">
       <svg viewBox="0 0 132 116" aria-hidden="true">
         <path id="mini-fundo" d="" fill="#E4EBE3" stroke="#A9BDA6" stroke-width="0.7"
@@ -572,7 +603,7 @@ select.ctrl{flex:1;min-width:0;font:inherit;font-size:12px;padding:7px 8px;borde
           SINIR: 212 em São Paulo, em 110 municípios. Os outros
           <b>535 municípios (82,9%) não têm nenhuma</b> cadastrada.</p>
         </div>
-        <p class="dica">Passe o mouse por um município para ver, de uma vez, população,
+        <p class="dica">Toque num município, ou passe o mouse, para ver de uma vez população,
         IDHM, estágio da cadeia circular e — onde há dado — a massa de resíduo que ele
         gera, para onde ela vai, quanto da população tem coleta seletiva e quanto volta
         como material. As duas primeiras linhas do seletor vêm de cadastro (IBGE, Ipeadata); as de resíduos vêm de fiscalização da CETESB e de declaração do município ao SINISA, que nem sempre concordam — por isso o popup mostra as duas.</p>
@@ -598,7 +629,7 @@ select.ctrl{flex:1;min-width:0;font:inherit;font-size:12px;padding:7px 8px;borde
         com o Censo 2022 ainda não foi publicada. A população é a estimativa de 2026, então
         as duas camadas têm defasagem de uma década entre si.</p>
       </div>
-        <div id="procedencia">Cadastro de CNPJ da Receita Federal, base de <b>14/09/2026</b>. Também CETESB, SINISA, SINIR, IBGE e ANEEL.<br><a href="documento_completo_mapa_economia_circular.pdf" target="_blank" rel="noopener">Método e fontes</a> · <a href="analise_estrategica_mapa_economia_circular.pdf" target="_blank" rel="noopener">Análise estratégica</a> · <a href="relatorio_entrega_mapa_economia_circular.pdf" target="_blank" rel="noopener">Relatório de entrega</a></div>
+        <div id="procedencia">Cadastro de CNPJ da Receita Federal, base de <b>14/09/2026</b>. Também CETESB, SINISA, SINIR, IBGE e ANEEL.<br><a href="guia_de_acesso_mapa_economia_circular.pdf" target="_blank" rel="noopener">Guia de acesso</a> · <a href="documento_completo_mapa_economia_circular.pdf" target="_blank" rel="noopener">Método e fontes</a> · <a href="analise_estrategica_mapa_economia_circular.pdf" target="_blank" rel="noopener">Análise estratégica</a> · <a href="relatorio_entrega_mapa_economia_circular.pdf" target="_blank" rel="noopener">Relatório de entrega</a></div>
 
       </div>
     </aside>
@@ -876,7 +907,12 @@ function registraHachura(nome, tile, largura, alpha, passos) {
 }
 
 /* ================= popups ================= */
-const popRegiao = new maplibregl.Popup({closeButton: false, closeOnClick: false, maxWidth: '310px'});
+/* closeButton ligado: no computador esta ficha some sozinha quando o ponteiro
+   sai, mas no toque não há "sair" — sem o X ela ficava na tela até o visitante
+   tocar outro município, cobrindo justamente a área que ele quer ver.
+   closeOnClick continua desligado de propósito: no Hub o segundo toque é o que
+   abre a região, e fechar no clique engoliria esse gesto. */
+const popRegiao = new maplibregl.Popup({closeButton: true, closeOnClick: false, maxWidth: '310px'});
 const popPonto = new maplibregl.Popup({closeButton: true, closeOnClick: true, maxWidth: '290px'});
 
 function barraEstagio(dist, n) {
@@ -1532,6 +1568,20 @@ const EXPR_TIPO = ['concat', 'pic-', ['case',
   ['==', ['coalesce', ['get', 'setor'], ''], 'energia'], ['coalesce', ['get', 'ciclo'], ''],
   ['coalesce', ['get', 'camada'], '']]];
 
+/* Abrir a ficha do estabelecimento e mostrar a mãozinha. Vale para as bolinhas
+   E para os pictogramas: a partir de ZOOM_PICTOGRAMA as bolinhas são removidas
+   do mapa (ver setLayerZoomRange logo abaixo) e só o pictograma fica na tela.
+   Até 29/11/2026 só as bolinhas tinham clique, então o mapa ficava mudo
+   justamente quando a pessoa chegava perto o bastante para ver o ícone. */
+function ligaPonto(id) {
+  map.on('click', id, e => {
+    popPonto.setLngLat(e.features[0].geometry.coordinates)
+      .setHTML(htmlPonto(e.features[0].properties)).addTo(map);
+  });
+  map.on('mouseenter', id, () => map.getCanvas().style.cursor = 'pointer');
+  map.on('mouseleave', id, () => map.getCanvas().style.cursor = '');
+}
+
 function adicionaCamadasPictograma() {
   const comum = {
     'icon-image': EXPR_TIPO,
@@ -1552,7 +1602,9 @@ function adicionaCamadasPictograma() {
                 minzoom: ZOOM_PICTOGRAMA,
                 filter: ['==', ['get', 'municipio_norm'], '__nada__'],
                 layout: {...comum, visibility: 'none'}});
-  // as bolinhas somem onde os pictogramas entram
+  // as bolinhas somem onde os pictogramas entram — e por isso o clique precisa
+  // acompanhar: estas camadas nascem aqui, depois do bloco de interação
+  ['pic-tema', 'pic-reuso', 'pic-hub'].forEach(ligaPonto);
   ['pontos-tema', 'pontos-reuso', 'pontos-hub'].forEach(id => {
     if (map.getLayer(id)) map.setLayerZoomRange(id, 0, ZOOM_PICTOGRAMA);
   });
@@ -1562,13 +1614,46 @@ function adicionaCamadasPictograma() {
 
 /* Cada camada de pictograma acompanha a bolinha correspondente: mesma
    visibilidade e mesmo filtro. Chamada sempre que um dos dois muda. */
+/* Quando o pictograma PODE substituir a bolinha.
+   O pictograma mostra o TIPO de atividade e nada mais: o disco é rasterizado
+   uma vez, com a cor da camada, e tem tamanho fixo. Então ele só pode tomar o
+   lugar da bolinha quando a bolinha também não estiver codificando outra coisa.
+   Dois casos em que ela está, e nos quais trocar perde informação sem avisar:
+
+   - Ciclo biológico: o raio cresce com a potência outorgada. Trocado pelo
+     pictograma, uma usina de 100 MW e uma de 0 MW viram o mesmo ícone de
+     16,6 px — e a de 100 MW, que vinha de 47 px de diâmetro, ENCOLHE ao se
+     dar mais zoom nela.
+   - Tratamento colorido por categoria, tipo ou porte: a cor da bolinha é a
+     variável escolhida no seletor. O pictograma pinta sempre por camada da
+     cadeia, então acima do zoom 11 o mapa passava a pintar por uma coisa com a
+     legenda explicando outra — exatamente o estado que aplicarCorTrat existe
+     para impedir. */
+function pictogramaPodeSubstituir() {
+  if (tema === 'biologico') return false;
+  if (tema === 'tratamento' && corTrat !== 'camada') return false;
+  return true;
+}
+
 function sincronizaPictogramas() {
   if (!pictogramasProntos) return;
+  const substitui = pictogramaPodeSubstituir();
   const par = {'pic-tema': 'pontos-tema', 'pic-reuso': 'pontos-reuso',
                'pic-hub': 'pontos-hub'};
   for (const [pic, bolinha] of Object.entries(par)) {
     if (!map.getLayer(pic) || !map.getLayer(bolinha)) continue;
-    vis(pic, map.getLayoutProperty(bolinha, 'visibility') !== 'none' && modo === 'pontos');
+    // a bolinha some no zoom do pictograma só quando ele de fato a substitui
+    map.setLayerZoomRange(bolinha, 0, substitui ? ZOOM_PICTOGRAMA : 24);
+    if (!substitui) { vis(pic, false); continue; }
+    // O pictograma espelha a bolinha, e SÓ. O `&& modo === 'pontos'` que havia
+    // aqui era redundante para pic-tema e pic-reuso — a visibilidade das duas
+    // bolinhas já carrega esse teste — e destrutivo para pic-hub, que é a única
+    // sem botão Pontos/Densidade: com o modo 'calor' herdado de outro tema, o
+    // nível município ficava SEM NADA acima do zoom 11 (a bolinha some por
+    // setLayerZoomRange, o pictograma nunca aparecia e o Hub não desenha calor),
+    // e irMunicipio enquadra em zoom 14, bem dentro dessa faixa. O painel seguia
+    // dizendo quantos estabelecimentos havia, e a tela, vazia, dizia que não.
+    vis(pic, map.getLayoutProperty(bolinha, 'visibility') !== 'none');
     const f = map.getFilter(bolinha);
     map.setFilter(pic, f === undefined ? null : f);
   }
@@ -1744,14 +1829,22 @@ function iniciar() {
       + ` · <b>${ESTAGIO_NOMES[ESTAGIOS.indexOf(p.estagio)]}</b></p>`
       + blocoResiduos(p);
 
+  /* A camada de cooperativas fica POR CIMA do coroplético, e o MapLibre entrega
+     o evento às duas de forma independente: sem esta guarda, tocar numa
+     cooperativa abria a ficha dela e a ficha do município no mesmo ponto, uma
+     cobrindo a outra. Precisa valer no hover e no clique — no computador o
+     mousemove já abre a ficha do município antes de qualquer toque. */
+  const sobreCooperativa = e => map.getLayer('coops-pontos')
+    && map.queryRenderedFeatures(e.point, {layers: ['coops-pontos']}).length > 0;
+
   map.on('mousemove', 'ctx-fill', e => {
-    if (tema !== 'contexto' || semHover) return;
+    if (tema !== 'contexto' || semHover || sobreCooperativa(e)) return;
     popRegiao.setLngLat(e.lngLat).setHTML(htmlContexto(e.features[0].properties)).addTo(map);
   });
   map.on('mouseleave', 'ctx-fill', () => { if (!semHover) popRegiao.remove(); });
   // o caminho do toque: um toque abre, e o popup fica até fechar ou tocar outro
   map.on('click', 'ctx-fill', e => {
-    if (tema !== 'contexto') return;
+    if (tema !== 'contexto' || sobreCooperativa(e)) return;
     popRegiao.setLngLat(e.lngLat).setHTML(htmlContexto(e.features[0].properties)).addTo(map);
   });
 
@@ -1786,15 +1879,14 @@ function iniciar() {
   map.on('mouseenter', 'coops-pontos', () => map.getCanvas().style.cursor = 'pointer');
   map.on('mouseleave', 'coops-pontos', () => map.getCanvas().style.cursor = '');
 
-  /* ---- interação: pontos ---- */
-  ['pontos-tema', 'pontos-hub', 'pontos-reuso'].forEach(id => {
-    map.on('click', id, e => {
-      popPonto.setLngLat(e.features[0].geometry.coordinates)
-        .setHTML(htmlPonto(e.features[0].properties)).addTo(map);
-    });
-  });
-  ['ra-fill', 'mun-fill', 'pontos-tema', 'pontos-hub', 'pontos-reuso',
-   'ctx-fill'].forEach(id => {
+  /* ---- interação: pontos ----
+     As camadas pic-* entram nesta lista, e não só as bolinhas. A partir de
+     ZOOM_PICTOGRAMA as bolinhas são REMOVIDAS do mapa (setLayerZoomRange em
+     adicionaCamadasPictograma) e quem fica na tela é o pictograma — que, sem
+     handler, não abria popup nenhum. O efeito era perverso: quanto mais perto
+     a pessoa chegava do estabelecimento, menos o mapa respondia. */
+  ['pontos-tema', 'pontos-hub', 'pontos-reuso'].forEach(ligaPonto);
+  ['ra-fill', 'mun-fill', 'ctx-fill'].forEach(id => {
     map.on('mouseenter', id, () => map.getCanvas().style.cursor = 'pointer');
     map.on('mouseleave', id, () => map.getCanvas().style.cursor = '');
   });
@@ -1874,6 +1966,8 @@ function aplicarCorTrat() {
   if (map.getLayer('pontos-tema') && tema === 'tratamento') {
     map.setPaintProperty('pontos-tema', 'circle-color', corDoTratamento());
   }
+  // trocar a cor muda quem pode substituir quem: ver pictogramaPodeSubstituir()
+  sincronizaPictogramas();
 }
 {
   const sel = $('#cor-trat');
@@ -2041,6 +2135,15 @@ if (MODO_TOTEM) {
     ev => document.addEventListener(ev, rearmar, {passive: true}));
   rearmar();
 }
+
+$('#ver-estado').addEventListener('click', () => {
+  popPonto.remove(); popRegiao.remove();
+  // no Hub precisa subir o nível, senão o mapa mostra o estado e o painel
+  // continua falando de um município; nos outros temas basta reenquadrar,
+  // preservando os filtros que a pessoa escolheu
+  if (tema === 'hub' && nivel !== 'estado') irEstado();
+  else enquadrarEstado(true);
+});
 
 // o "ver o cruzamento" da abertura leva ao tema onde ele está inteiro
 const _cruzLink = $('#ir-cruzamento');
