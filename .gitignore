@@ -33,3 +33,8 @@ empresas_sp_ampliacao_geo.csv
 
 # capturas de avaliação de UX (trabalho, não produto)
 _avaliacao_evento/
+
+# pasta de organização: CÓPIAS dos entregáveis para enviar, o filme junto (45 MB).
+# Os originais dos PDFs continuam na raiz — é de lá que os geradores escrevem e
+# para lá que o rodapé do app aponta. Copiar, nunca mover.
+entrega-*/
