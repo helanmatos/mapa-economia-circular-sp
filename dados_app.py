@@ -93,26 +93,20 @@ CICLOS = {
                  'desc': 'Bagaço de cana, resíduos florestais, licor negro, lenha'},
 }
 
-# ---- Mapa 5: reuso e reparo (tema próprio, desligado por padrão) ----
-# São 60 mil estabelecimentos, quatro vezes a base de resíduos inteira. Entram em
-# tema separado por dois motivos: não são infraestrutura de resíduo (não contam no
-# índice de maturidade) e, ligados por padrão, afogariam visualmente todo o resto.
-# Os 10 CNAEs são agrupados em cinco baldes legíveis — a lista crua de CNAE não diz
-# nada a quem lê o mapa.
+# ---- Mapa 5: reuso (tema próprio, desligado por padrão) ----
+# Entra em tema separado por dois motivos: não é infraestrutura de resíduo (não
+# conta no índice de maturidade) e, ligado por padrão, competiria visualmente com
+# a cadeia que o mapa existe para mostrar.
+#
+# MUDOU EM 29/11/2026: a camada se chamava "reuso e reparo", tinha 10 CNAEs em
+# cinco baldes e 58.647 pontos. A divisão 95 (reparo) saiu por decisão de escopo
+# — o escopo do cliente pede "reuso" e nunca menciona reparo (ver REPARO_FORA em
+# cnaes_circulares.py). Sobrou a ponta de reuso propriamente dita: recolocar o
+# produto em circulação. Um balde só, 14.211 pontos.
 REUSO_GRUPOS = {
-    'eletro': {'nome': 'Eletroeletrônicos e comunicação', 'cor': '#1565C0',
-               'cnaes': ('9512600', '9521500'),
-               'desc': 'Setor nomeado na PNRS para logística reversa'},
     'usados': {'nome': 'Comércio de usados e peças recuperadas', 'cor': '#00838F',
                'cnaes': ('4785799', '4530704', '4541207'),
                'desc': 'Varejo de artigos usados e de peças de veículos e motos'},
-    'pessoais': {'nome': 'Calçados, bolsas, relógios e jóias', 'cor': '#AD1457',
-                 'cnaes': ('9529101', '9529103', '9529106'),
-                 'desc': 'Reparo de objetos pessoais'},
-    'mobiliario': {'nome': 'Mobiliário', 'cor': '#6D4C41',
-                   'cnaes': ('9529105',), 'desc': 'Reparo de móveis'},
-    'outros_reparo': {'nome': 'Outros objetos domésticos', 'cor': '#757575',
-                      'cnaes': ('9529199',), 'desc': 'Reparo não especificado'},
 }
 CNAE_PARA_REUSO = {c: k for k, v in REUSO_GRUPOS.items() for c in v['cnaes']}
 
@@ -165,7 +159,8 @@ CIRCULARES = {
 # curto que a descrição oficial. Os da ampliação vêm de cnaes_circulares.DESCRICAO,
 # que é a MESMA fonte que o filtro de extração lê — assim não há duas listas de
 # CNAE podendo discordar sobre o que cada código é.
-from cnaes_circulares import DESCRICAO as _DESC_OFICIAL, AMPLIACAO as _AMPLIACAO
+from cnaes_circulares import (DESCRICAO as _DESC_OFICIAL, AMPLIACAO as _AMPLIACAO,
+                              TODOS as _TODOS)
 
 CNAE_DESC = {
     '3811400': 'Coleta de resíduos não-perigosos', '3812200': 'Coleta de resíduos perigosos',
@@ -327,6 +322,14 @@ def carrega(con=None):
                          f"WHERE latitude != '' AND longitude != ''").fetchall():
             d = dict(zip(cols_amp, r))
             cnae = d['cnae_principal']
+            # TRAVA DE RECORTE, obrigatória: o CSV da ampliação foi extraído com a
+            # lista de CNAEs de 21/11/2026 e continua trazendo os que saíram depois
+            # (a divisão 95 de reparo, 44.436 linhas). Sem este filtro eles não
+            # desapareceriam — cairiam no `else` abaixo e entrariam no NÚCLEO, que
+            # é a base de resíduos, inflando-a de 24.171 para 68.607 sem erro
+            # nenhum. Quem manda no recorte é cnaes_circulares, nunca o CSV.
+            if cnae not in _TODOS:
+                continue
             grupo = CNAE_PARA_REUSO.get(cnae, '')
             comum = {
                 'cnae': cnae,

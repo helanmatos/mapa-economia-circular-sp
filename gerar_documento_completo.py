@@ -9,11 +9,14 @@ from reportlab.platypus import (SimpleDocTemplate, Paragraph, Spacer, Table,
                                 TableStyle, HRFlowable, PageBreak)
 
 from maturidade import apura, NIVEL_INFO, CLASSE_INFO, ESTAGIO_INFO, ESTAGIOS
-from dados_app import CAMADAS, MATERIAIS, CICLOS, carrega as carrega_app
+from dados_app import (CAMADAS, MATERIAIS, CICLOS, CIRCULARES,
+                       carrega as carrega_app)
+from cnaes_circulares import TODOS as CNAES_DO_MAPA
 import ampliacao_numeros as AMP
+import cadastro_numeros as CAD
 
 SAIDA = 'documento_completo_mapa_economia_circular.pdf'
-DATA_DOC = '28/11/2026'
+DATA_DOC = '29/11/2026'
 
 VERDE = colors.HexColor('#1B5E20')
 VERDE_MED = colors.HexColor('#2E7D32')
@@ -44,7 +47,17 @@ t_en = "read_csv('energia_biomassa_biogas_enriquecido.csv', header=true, all_var
 # entrava, a tabela imprimia ZERO para essas três — e o texto em volta usava o
 # zero como achado, dizendo que elas "não existem no cadastro". Têm CNAE próprio
 # e somam dezenas de milhares de estabelecimentos; ver ampliacao_numeros.py.
-t_amp = "read_csv('empresas_sp_ampliacao_enriquecido.csv', header=true, all_varchar=true)"
+#
+# O FILTRO POR CNAE É OBRIGATÓRIO (acrescentado em 29/11/2026). O CSV é a
+# extração de 21/11 e continua trazendo os CNAEs que saíram do recorte depois
+# dela: reparação de bicicletas em 26/11 e a divisão 95 inteira em 29/11. Lido
+# cru, ele dava 58.647 de Reuso — o tamanho da camada ANTIGA — enquanto o app
+# publicado mostrava 14.211. É a mesma divergência que ampliacao_numeros.py
+# existe para impedir, e aqui ela entrava por outra porta. Quem manda no recorte
+# é cnaes_circulares.TODOS; o CSV é só o estoque.
+_IN_CNAES = ', '.join(f"'{c}'" for c in sorted(CNAES_DO_MAPA))
+t_amp = ("(SELECT * FROM read_csv('empresas_sp_ampliacao_enriquecido.csv', header=true, "
+         f"all_varchar=true) WHERE cnae_principal IN ({_IN_CNAES}))")
 
 total_base = con.sql(f"SELECT count(*) FROM {t_res}").fetchone()[0]
 total_geo = con.sql(f"SELECT count(*) FROM {t_res} WHERE latitude != ''").fetchone()[0]
@@ -65,6 +78,20 @@ por_categoria = dict(con.sql(f"""
                UNION ALL SELECT categoria_circular FROM {t_amp} WHERE latitude != '')
     SELECT categoria_circular, count(*) FROM u GROUP BY 1
 """).fetchall())
+
+# As categorias da ISO 59000 e quantas delas a base alcança DE FATO, apuradas.
+# A lista vem de dados_app.CIRCULARES — a mesma que pinta a legenda do app —
+# menos o balde não-circular de tratamento/disposição, para não existirem duas
+# listas de categoria podendo discordar.
+#
+# Até 30/11/2026 a seção 3 afirmava "das 6 categorias da ISO 59000, a base
+# alcança 3", escrito à mão, enquanto a tabela da seção 6.4 — que lê
+# por_categoria — já listava as seis com contagem. O documento contradizia a si
+# mesmo. A frase agora conta.
+BALDE_NAO_CIRCULAR = 'Tratamento/disposição'
+ISO_CATEGORIAS = [c for c in CIRCULARES if c != BALDE_NAO_CIRCULAR]
+ISO_NA_BASE = [c for c in sorted(ISO_CATEGORIAS, key=lambda c: -por_categoria.get(c, 0))
+               if por_categoria.get(c, 0)]
 mw_biomassa = str(con.sql(f"SELECT round(sum(CAST(potencia_outorgada_kw AS DOUBLE))/1000,1) FROM {t_en} WHERE categoria_energia='Biomassa'").fetchone()[0]).replace('.', ',')
 mw_biogas = str(con.sql(f"SELECT round(sum(CAST(potencia_outorgada_kw AS DOUBLE))/1000,1) FROM {t_en} WHERE categoria_energia='Biogás'").fetchone()[0]).replace('.', ',')
 
@@ -100,6 +127,15 @@ def num(v, casas=1):
     Formate o numero aqui, isolado, e monte a frase depois.
     """
     return f'{v:.{casas}f}'.replace('.', ',')
+
+
+def lista_pt(itens):
+    """Enumera em português: "a, b e c" — sem vírgula antes do "e"."""
+    itens = list(itens)
+    if len(itens) <= 1:
+        return itens[0] if itens else ''
+    return ', '.join(itens[:-1]) + ' e ' + itens[-1]
+
 
 total_base_fmt, total_geo_fmt, total_mapa_fmt = fmt(total_base), fmt(total_geo), fmt(total_mapa)
 pct_geo = num(100*total_geo/total_base) + '%'
@@ -331,7 +367,7 @@ P(f'Este documento descreve, de forma completa, o trabalho realizado até o mome
   f'georreferenciadas com cobertura de <b>{pct_cobertura}</b> dos municípios do estado. Os dados '
   f'estão publicados em uma <b>aplicação única com cinco temas</b>: Hub Circular por Região '
   f'Administrativa (com índice de maturidade e navegação Estado - Região - Município - empresas), '
-  f'Tratamento de resíduos, Ciclo biológico, Reuso e reparo e Contexto do município.', resumo_box)
+  f'Tratamento de resíduos, Ciclo biológico, Reuso e Contexto do município.', resumo_box)
 
 SP_(10)
 P('Publicado em:', h2)
@@ -340,7 +376,7 @@ P('Publicado em:', h2)
 # antiga de 10.509 estabelecimentos (8.958 pontos cada) e nao sao mais regerados.
 # Quem clicasse neles veria pouco mais da metade dos pontos da base atual.
 P('— Aplicação única, com os cinco temas (Hub Circular, Tratamento de resíduos, Ciclo '
-  'biológico, Reuso e reparo e Contexto do município): <link href="https://helanmatos.github.io/mapa-economia-circular-sp/">'
+  'biológico, Reuso e Contexto do município): <link href="https://helanmatos.github.io/mapa-economia-circular-sp/">'
   'helanmatos.github.io/mapa-economia-circular-sp</link>', item)
 P('— Repositório (código e dados): <link href="https://github.com/helanmatos/mapa-economia-circular-sp">'
   'github.com/helanmatos/mapa-economia-circular-sp</link>', item)
@@ -417,7 +453,7 @@ etapas = [
     ('3. Extração ANEEL', 'CSV público do SIGA (Sistema de Informações de Geração), filtrado por SP + origem "Biomassa" + fase "Operação". Já vem com coordenadas exatas — não precisa geocodificar. Classificado em Biogás (resíduos sólidos urbanos/animais) vs. Biomassa propriamente dita (agroindustrial/floresta).'),
     ('4. Enriquecimento', 'Duas camadas adicionadas: (a) Região Administrativa, via tabela de referência município->RA; (b) categoria circular ISO 59000, mapeando cada CNAE/tipo de energia para Reciclagem, Bioeconomia, Valorização energética ou Tratamento/disposição.'),
     ('5. Índice de maturidade', 'Para cada um dos 645 municípios, conta quantos dos 4 serviços da cadeia existem ali (coleta, reciclagem, tratamento/disposição, orgânicos). A classe de cada Região Administrativa é a média dos seus municípios, arredondada. Depende de casar o nome do município entre três fontes com grafias diferentes — ver seção 4.'),
-    ('6. Geração do app', 'MapLibre GL JS (renderização em GPU, sem chave de API) com basemap CARTO Positron gratuito, numa aplicação única de cinco temas: Hub Circular por Região Administrativa (coroplético, com drill-down até a empresa), Tratamento de resíduos (sete camadas combináveis), Ciclo biológico (círculo crescendo com a potência até 100 MW, saturando daí para cima), Reuso e reparo (carregado sob demanda, em arquivo separado) e Contexto do município. Nos temas Tratamento, Ciclo e Reuso, os botões Pontos/Densidade alternam entre os pontos individuais e um mapa de calor — são modos mutuamente exclusivos, não camadas sobrepostas. Filtros por Região Administrativa e pelas sete camadas da cadeia (combináveis, com sub-filtro de material dentro de triagem); no Ciclo biológico, por fonte (compostagem, biogás, biomassa); no Reuso, por grupo de atividade. Categoria circular, tipo de organização e porte são opções de COLORAÇÃO, não de filtro.'),
+    ('6. Geração do app', 'MapLibre GL JS (renderização em GPU, sem chave de API) com basemap CARTO Positron gratuito, numa aplicação única de cinco temas: Hub Circular por Região Administrativa (coroplético, com drill-down até a empresa), Tratamento de resíduos (sete camadas combináveis), Ciclo biológico (círculo crescendo com a potência até 100 MW, saturando daí para cima), Reuso (carregado sob demanda, em arquivo separado) e Contexto do município. Nos temas Tratamento, Ciclo e Reuso, os botões Pontos/Densidade alternam entre os pontos individuais e um mapa de calor — são modos mutuamente exclusivos, não camadas sobrepostas. Filtros por Região Administrativa e pelas sete camadas da cadeia (combináveis, com sub-filtro de material dentro de triagem); no Ciclo biológico, por fonte (compostagem, biogás, biomassa); no Reuso, por grupo de atividade — hoje um grupo só, comércio de usados e peças recuperadas, desde o corte da divisão 95 em 29/11/2026 (ver seção 4). Categoria circular, tipo de organização e porte são opções de COLORAÇÃO, não de filtro.'),
 ]
 # A contagem sai da propria lista: a versao anterior dizia "5 etapas" com 6 na lista.
 P('O processamento foi feito localmente com <b>DuckDB</b> (SQL analítico sobre arquivos, sem '
@@ -432,10 +468,15 @@ P('— <b>Bounding box de SP</b>: coordenadas fora de um retângulo geográfico 
 P('— <b>Encoding</b>: tanto o arquivo da Receita Federal quanto o da ANEEL continham bytes que o '
   'validador latin-1 do DuckDB rejeita — corrigido convertendo para UTF-8 via <i>iconv</i> antes de '
   'processar.', item)
-P('— <b>Categoria circular não é o mesmo que CNAE bruto</b>: das 6 categorias da ISO 59000, a base '
-  'alcança 3 (Reciclagem, Bioeconomia e Valorização energética). Optei por manter '
-  '"Tratamento/disposição" como balde separado, em vez de forçar aterro/descontaminação dentro de '
-  '"Reciclagem" — são gestão linear de resíduos, não estratégia circular.', item)
+# "a base alcança N" sai da contagem por categoria, não de um literal: a versão
+# anterior dizia 3 e a tabela da seção 6.4, logo adiante, listava as seis.
+_iso_alcanca = (f'todas as {len(ISO_CATEGORIAS)}' if len(ISO_NA_BASE) == len(ISO_CATEGORIAS)
+                else f'{len(ISO_NA_BASE)} de {len(ISO_CATEGORIAS)}')
+P(f'— <b>Categoria circular não é o mesmo que CNAE bruto</b>: das {len(ISO_CATEGORIAS)} categorias '
+  f'da ISO 59000, a base alcança <b>{_iso_alcanca}</b> — {lista_pt(ISO_NA_BASE)}, em ordem de '
+  f'tamanho, com a contagem de cada uma na seção 6.4. Optei por manter '
+  f'"{BALDE_NAO_CIRCULAR}" como balde separado, em vez de forçar aterro/descontaminação dentro de '
+  f'"Reciclagem" — são gestão linear de resíduos, não estratégia circular.', item)
 
 # ============ 4. QUALIDADE E LIMITACOES DOS DADOS ============
 story.append(PageBreak())
@@ -547,17 +588,27 @@ P(f'<b>Ressalva de precisão:</b> os {fmt(GEO["pontos_por_cep"])} pontos vindos 
   'marca esses pontos como aproximados, e o índice não é afetado: ele é calculado por '
   'município, que vem do CNPJ.')
 
-# A ressalva acima cobre só a base de resíduos. A ampliação é quatro vezes maior
-# e passou por uma coleta própria em 26-27/11/2026, com dois níveis de precisão.
+# A ressalva acima cobre só a base de resíduos. A ampliação continua sendo a
+# maior das duas camadas e passou por uma coleta própria em 26-27/11/2026, com
+# três níveis de precisão.
+#
+# ERA "quatro vezes maior" (58.647 pontos de reuso contra 15.371 de resíduo).
+# Ficou falso em 29/11/2026, com a saída da divisão 95: a camada de reuso caiu
+# para 14.211, menor que a base de resíduos, e a ampliação inteira ficou pouco
+# acima dela. Comparação de ordem de grandeza escrita à mão envelhece junto com
+# o recorte — por isso aqui ela não traz mais número.
+#
+# O filtro por CNAE é o mesmo de t_amp e pela mesma razão: lido cru, este
+# contador somaria os 44.436 estabelecimentos de reparação que saíram do recorte.
 _AMP_PREC = _collections_doc.Counter(
     ('num' if (r['geocode_status'] or '').startswith('endereco')
      else 'rua' if (r['geocode_status'] or '').startswith('logradouro')
      else 'cep' if (r['geocode_status'] or '').startswith('cep') else '')
     for r in _csv.DictReader(open('empresas_sp_ampliacao_enriquecido.csv', encoding='utf-8'))
-    if r['latitude'])
-P(f'<b>Precisão da ampliação.</b> Os {fmt(sum(_AMP_PREC.values()))} estabelecimentos '
-  'acrescentados em 21/11/2026 chegaram localizados só pelo CEP e passaram por coleta própria '
-  'em 26 e 27 de novembro, quase 35 horas no Nominatim. Hoje '
+    if r['latitude'] and r['cnae_principal'] in CNAES_DO_MAPA)
+P(f'<b>Precisão da ampliação.</b> Os {fmt(sum(_AMP_PREC.values()))} estabelecimentos da '
+  'ampliação que hoje estão no mapa chegaram localizados só pelo CEP e passaram por coleta '
+  'própria em 26 e 27 de novembro, quase 35 horas no Nominatim. Hoje '
   f'{fmt(_AMP_PREC["num"])} estão no endereço completo (logística reversa e remanufatura), '
   f'{fmt(_AMP_PREC["rua"])} no logradouro sem o número (reuso, consultado por rua porque o '
   'volume não cabia de outro jeito) e '
@@ -579,6 +630,14 @@ P(AMP.paragrafo_correcao())
 P(AMP.paragrafo_resultado())
 P(AMP.paragrafo_criterio())
 P(AMP.paragrafo_exclusao())
+# O corte de 29/11/2026 tem seção própria porque muda o tamanho e o nome de uma
+# camada publicada, e porque o custo dele precisa ficar registrado, não escondido:
+# o setor Eletroeletrônicos da PNRS deixou de ter CNAE no mapa. O texto vem de
+# AMP.paragrafo_corte_reparo() para os quatro documentos contarem a MESMA história
+# com os MESMOS números — foi reescrever a explicação em cada arquivo que já
+# produziu, neste projeto, quatro versões divergentes do mesmo fato.
+P('<b>Corte de 29/11/2026 — a camada "Reuso e reparo" passou a ser "Reuso"</b>', h2)
+P(AMP.paragrafo_corte_reparo())
 P('O que permanece verdadeiro da análise anterior é mais estreito: logística reversa é também uma '
   '<i>função</i> prevista na PNRS (Lei 12.305/2010), exercida por empresas classificadas em CNAEs de '
   'varejo e transporte que esta fonte não alcança. Os CNAEs de atacado de resíduos e sucatas captam a '
@@ -783,12 +842,31 @@ P(f'Em vermelho, as 3 RAs com menor densidade de iniciativas por município: '
   f'<b>{num(_topo[4])}</b> iniciativas por município — '
   f'{num(_topo[4] / por_ra[0][4])}× a região mais carente.')
 
-P('6.4 Categoria circular: desequilíbrio estrutural', h2)
-dados_circ = [[Paragraph('Categoria', cel_b), Paragraph('Iniciativas', cel_b), Paragraph('%', cel_b)]]
 # Ordenado por tamanho, não por uma ordem fixa que deixava Reuso, Remanufatura e
 # Logística reversa no fim pintadas de vermelho como "as três zeradas". Depois da
-# ampliação de 21/11/2026 elas não são zero — Reuso é a maior categoria do mapa.
+# ampliação de 21/11/2026 elas não são zero.
+#
+# E é por ser ordenada que esta tabela sobreviveu ao corte de 29/11/2026 sem
+# mentir: o Reuso era a maior categoria do mapa e, com a saída da divisão 95,
+# caiu para segundo, atrás da Reciclagem por margem estreita. Ordem fixa escrita
+# à mão teria continuado afirmando a liderança antiga. O título e a prosa abaixo
+# também leem as duas primeiras posições da lista, em vez de nomeá-las.
 ordem_circ = [c for c, _ in sorted(por_categoria.items(), key=lambda kv: -kv[1]) if c]
+
+# O título dizia "desequilíbrio estrutural". Era verdade enquanto o Reuso tinha
+# 58.647 iniciativas e dominava o conjunto; depois do corte da divisão 95 as
+# duas primeiras ficaram a pouco mais de um ponto percentual uma da outra, e o
+# título passou a afirmar o contrário do que a própria tabela mostra. Agora a
+# distância entre as duas primeiras é que escolhe a palavra.
+_c1, _c2 = ordem_circ[0], ordem_circ[1]
+_n1, _n2 = por_categoria[_c1], por_categoria[_c2]
+_pct1, _pct2 = num(100 * _n1 / total_circular), num(100 * _n2 / total_circular)
+_DIF_EMPATE_PP = 2.0  # abaixo disso as duas primeiras são "lado a lado"
+_empatadas = 100 * (_n1 - _n2) / total_circular < _DIF_EMPATE_PP
+
+P(f'6.4 Categoria circular: {_c1} e {_c2} lado a lado' if _empatadas
+  else f'6.4 Categoria circular: {_c1} à frente de {_c2}', h2)
+dados_circ = [[Paragraph('Categoria', cel_b), Paragraph('Iniciativas', cel_b), Paragraph('%', cel_b)]]
 for cat in ordem_circ:
     n = por_categoria.get(cat, 0)
     dados_circ.append([Paragraph(cat, cel), Paragraph(fmt(n) if n else '0', cel), Paragraph(num(100*n/total_circular) + '%' if n else '—', cel)])
@@ -802,13 +880,31 @@ tbl_circ.setStyle(TableStyle([
 ]))
 story.append(tbl_circ)
 SP_(6)
-_pct_recic = f'{100 * dict(por_categoria)["Reciclagem"] / total_circular:.1f}'.replace('.', ',')
-P(f'Reciclagem responde por {_pct_recic}% do conjunto. A leitura mudou com a ampliação de '
-  '21/11/2026: enquanto o recorte eram dez CNAEs da cadeia de resíduo sólido, Reciclagem '
-  'dominava por construção do recorte, e reuso, remanufatura e logística reversa apareciam '
-  'zeradas. Com as três no lugar, a maior categoria passa a ser o <b>Reuso</b> — que é também a '
-  'que menos se parece com infraestrutura de resíduo, e por isso vive em tema separado e fora '
-  'do índice de maturidade (ver seção 4).')
+# A prosa descreve o que a tabela mostra AGORA, e todos os números saem dela: as
+# duas primeiras posições, a soma das duas e as duas últimas categorias
+# circulares. Antes desta correção o texto introduzia a tabela como prova de um
+# "desequilíbrio estrutural" entre as duas primeiras — que a tabela desmente.
+_cauda = ISO_NA_BASE[-2:]
+_n_cauda = sum(por_categoria.get(c, 0) for c in _cauda)
+_topo_frase = (
+    f'<b>{_c1}</b> e <b>{_c2}</b> estão lado a lado no topo: {_pct1}% e {_pct2}% do conjunto, '
+    f'{fmt(_n1)} contra {fmt(_n2)} iniciativas, {fmt(_n1 - _n2)} de diferença.'
+) if _empatadas else (
+    f'<b>{_c1}</b> é a maior categoria do mapa, com {_pct1}% do conjunto e {fmt(_n1)} '
+    f'iniciativas, à frente de <b>{_c2}</b>, com {_pct2}% e {fmt(_n2)}.'
+)
+P(f'{_topo_frase} Juntas, as duas respondem por '
+  f'{num(100 * (_n1 + _n2) / total_circular)}% de tudo o que está no mapa, enquanto '
+  f'{lista_pt(_cauda)} somam {fmt(_n_cauda)} pontos '
+  f'({num(100 * _n_cauda / total_circular)}%): a desproporção da tabela está entre o topo e a '
+  f'cauda, não entre as duas primeiras. A leitura mudou '
+  'duas vezes em novembro. Enquanto o recorte eram dez CNAEs da cadeia de resíduo sólido, '
+  'Reciclagem dominava por construção do recorte, e reuso, remanufatura e logística reversa '
+  'apareciam zeradas; a ampliação de 21/11/2026 pôs as três no lugar e o Reuso assumiu a '
+  'liderança. O corte da divisão 95 em 29/11/2026 (seção 4) devolveu o primeiro lugar à '
+  'Reciclagem: tirada a reparação, o que sobra de Reuso é o comércio de usados e de peças '
+  'recuperadas. O Reuso continua sendo a categoria que menos se parece com infraestrutura de '
+  'resíduo, e por isso vive em tema separado e fora do índice de maturidade (ver seção 4).')
 
 P('6.5 Maturidade: o vazio está dentro das regiões, não entre elas', h2)
 dados_mat = [[Paragraph('Nível do município', cel_b), Paragraph('Municípios', cel_b),
@@ -934,8 +1030,13 @@ status_escopo = [
     [Paragraph('1. Objetivo integrado (diagnóstico, políticas, benchmarking)', cel), Paragraph('Parcial', cel_parcial), Paragraph('Base de dados e mapas prontos; análise formal de políticas públicas ainda não escrita como documento à parte', cel)],
     [Paragraph('2. Escopo geográfico por Região Administrativa', cel), Paragraph('Feito', cel_feito), Paragraph('16 RAs mapeadas e filtráveis', cel)],
     [Paragraph('3. Três setores (resíduos, energia, logística reversa)', cel), Paragraph('3 de 3', cel_feito), Paragraph(f'Logística reversa entrou em 21/11/2026: {AMP.milhar(AMP.LOGISTICA_REVERSA)} estabelecimentos de atacado de resíduos e sucatas, que são a camada de intermediação do material. O SINIR complementa com a obrigação declarada: 131 das 212 organizações de catadores declaram participar e 117 declaram comercializar crédito', cel)],
-    [Paragraph('4. Seis categorias circulares (ISO 59000)', cel), Paragraph('6 de 6', cel_feito), Paragraph(f'Corrigido em 21/11/2026. As três que faltavam — reuso, remanufatura e logística reversa — TÊM CNAE próprio; o que havia era um recorte de 10 códigos restrito à cadeia de resíduo sólido. Somam {AMP.milhar(AMP.TOTAL)} estabelecimentos', cel)],
-    [Paragraph('5. Matriz de classificação (tipo, escala, maturidade, impacto)', cel), Paragraph('2 de 4', cel_parcial), Paragraph('Avançou em 21/11/2026 com o cadastro de EMPRESAS da Receita: <b>tipo</b> sai da natureza jurídica (99,5% privadas, 356 cooperativas, 66 do terceiro setor, 7 públicas) e <b>escala</b> do porte e capital social (92,7% microempresas). Academia não aparece: universidade não se cadastra com CNAE de resíduo nem de reparo — exigiria o Diretório de Grupos de Pesquisa do CNPq. Maturidade e impacto por iniciativa continuam fora: dependem de pesquisa primária', cel)],
+    [Paragraph('4. Seis categorias circulares (ISO 59000)', cel), Paragraph('6 de 6', cel_feito), Paragraph(f'Corrigido em 21/11/2026. As três que faltavam — reuso, remanufatura e logística reversa — TÊM CNAE próprio; o que havia era um recorte de 10 códigos restrito à cadeia de resíduo sólido. Somam {AMP.milhar(AMP.TOTAL)} estabelecimentos. O <b>Reuso</b> cobre o comércio de usados e de peças recuperadas ({AMP.milhar(AMP.REUSO)}): a reparação de objetos pessoais e domésticos saiu do recorte em 29/11/2026 por decisão de escopo, e com ela o setor Eletroeletrônicos da PNRS (seção 4)', cel)],
+    # Os números do perfil cadastral saem de cadastro_numeros, apurados sobre o
+    # recorte vigente. Escritos à mão, descreviam a extração inteira de 83.338
+    # empresas (99,5% privadas, 92,7% microempresas, 356 cooperativas, 66 do
+    # terceiro setor) — e não a base do mapa, que é menor desde o corte da
+    # divisão 95.
+    [Paragraph('5. Matriz de classificação (tipo, escala, maturidade, impacto)', cel), Paragraph('2 de 4', cel_parcial), Paragraph(f'Avançou em 21/11/2026 com o cadastro de EMPRESAS da Receita: <b>tipo</b> sai da natureza jurídica ({CAD.pct(CAD.PRIVADAS)} privadas, {CAD.milhar(CAD.COOPERATIVAS)} cooperativas, {CAD.TERCEIRO_SETOR} do terceiro setor, {CAD.PUBLICAS} públicas) e <b>escala</b> do porte e capital social ({CAD.pct(CAD.MICROEMPRESAS)} microempresas). Academia não aparece: universidade não se cadastra com CNAE de resíduo nem de comércio de usados — exigiria o Diretório de Grupos de Pesquisa do CNPq. Maturidade e impacto por iniciativa continuam fora: dependem de pesquisa primária', cel)],
     [Paragraph('6. Múltiplas fontes', cel), Paragraph('5 de 8+', cel_parcial), Paragraph('Integradas em 20/11/2026: CETESB (massa e IQR), SINISA (serviço público) e SINIR (cooperativas), que estavam bloqueadas pelo defeso eleitoral. Faltam FIESP/CIESP e academia, sem dado estruturado público', cel)],
     [Paragraph('7. Limpeza e padronização', cel), Paragraph('Feito', cel_feito), Paragraph('Filtro de ativas, normalização de município, categorização circular', cel)],
     [Paragraph('8. Georreferenciamento + Região Administrativa', cel), Paragraph('Feito', cel_feito), Paragraph('', cel)],

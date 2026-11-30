@@ -329,8 +329,8 @@ select.ctrl{flex:1;min-width:0;font:inherit;font-size:12px;padding:7px 8px;borde
         <span class="aba-sub">7 camadas combináveis</span></button>
       <button class="aba" data-tema="biologico">Ciclo biológico
         <span class="aba-sub">Compostagem, biogás e biomassa</span></button>
-      <button class="aba" data-tema="reuso">Reuso e reparo
-        <span class="aba-sub">58.647 oficinas e usados</span></button>
+      <button class="aba" data-tema="reuso">Reuso
+        <span class="aba-sub">14.211 usados e peças</span></button>
       <button class="aba" data-tema="contexto">Contexto
         <span class="aba-sub">População, IDH, resíduos e catadores</span></button>
     </nav></div>
@@ -451,7 +451,7 @@ select.ctrl{flex:1;min-width:0;font:inherit;font-size:12px;padding:7px 8px;borde
           </select>
           <div id="leg-circular" style="display:none">
             <div class="secao">Categoria circular (ISO 59000)</div>
-            <div class="leg-item"><span class="sw" style="background:#2E7D32"></span><span class="leg-txt">Reciclagem<span class="leg-sub">14.721 iniciativas</span></span></div><div class="leg-item"><span class="sw" style="background:#F9A825"></span><span class="leg-txt">Valorização energética<span class="leg-sub">239 iniciativas</span></span></div><div class="leg-item"><span class="sw" style="background:#757575"></span><span class="leg-txt">Tratamento/disposição<span class="leg-sub">540 iniciativas</span></span></div><div class="leg-item"><span class="sw" style="background:#8D6E63"></span><span class="leg-txt">Bioeconomia<span class="leg-sub">104 iniciativas</span></span></div><div class="leg-item"><span class="sw" style="background:#5E35B1"></span><span class="leg-txt">Reuso<span class="leg-sub">58.647 iniciativas · no tema <b>Reuso e reparo</b></span></span></div><div class="leg-item"><span class="sw" style="background:#C2185B"></span><span class="leg-txt">Remanufatura<span class="leg-sub">2.422 iniciativas</span></span></div><div class="leg-item"><span class="sw" style="background:#00838F"></span><span class="leg-txt">Logística reversa<span class="leg-sub">6.145 iniciativas</span></span></div>
+            <div class="leg-item"><span class="sw" style="background:#2E7D32"></span><span class="leg-txt">Reciclagem<span class="leg-sub">14.721 iniciativas</span></span></div><div class="leg-item"><span class="sw" style="background:#F9A825"></span><span class="leg-txt">Valorização energética<span class="leg-sub">239 iniciativas</span></span></div><div class="leg-item"><span class="sw" style="background:#757575"></span><span class="leg-txt">Tratamento/disposição<span class="leg-sub">540 iniciativas</span></span></div><div class="leg-item"><span class="sw" style="background:#8D6E63"></span><span class="leg-txt">Bioeconomia<span class="leg-sub">104 iniciativas</span></span></div><div class="leg-item"><span class="sw" style="background:#5E35B1"></span><span class="leg-txt">Reuso<span class="leg-sub">14.211 iniciativas · no tema <b>Reuso</b></span></span></div><div class="leg-item"><span class="sw" style="background:#C2185B"></span><span class="leg-txt">Remanufatura<span class="leg-sub">2.422 iniciativas</span></span></div><div class="leg-item"><span class="sw" style="background:#00838F"></span><span class="leg-txt">Logística reversa<span class="leg-sub">6.145 iniciativas</span></span></div>
             <p class="nota">As seis categorias da ISO 59000 têm CNAE próprio na Receita
             Federal. Versões anteriores deste mapa afirmavam o contrário para reuso,
             remanufatura e logística reversa: era um recorte de 10 CNAEs que cobria só a
@@ -519,18 +519,23 @@ select.ctrl{flex:1;min-width:0;font:inherit;font-size:12px;padding:7px 8px;borde
           <div id="carregando-reuso" class="nota" style="display:none">
             Baixando os pontos de reuso…</div>
           <div class="secao">Atividade (combinável)</div>
-          <label class="chk"><input type="checkbox" data-reuso="eletro" checked><span class="sw-ic" style="background:#1565C0"><svg class="ic" aria-hidden="true"><use href="#ic-eletro"/></svg></span><span class="chk-txt"><b>Eletroeletrônicos e comunicação</b><span class="leg-sub">Setor nomeado na PNRS para logística reversa</span></span><span class="cnt">29.554</span></label><label class="chk"><input type="checkbox" data-reuso="usados" checked><span class="sw-ic" style="background:#00838F"><svg class="ic" aria-hidden="true"><use href="#ic-usados"/></svg></span><span class="chk-txt"><b>Comércio de usados e peças recuperadas</b><span class="leg-sub">Varejo de artigos usados e de peças de veículos e motos</span></span><span class="cnt">14.211</span></label><label class="chk"><input type="checkbox" data-reuso="pessoais" checked><span class="sw-ic" style="background:#AD1457"><svg class="ic" aria-hidden="true"><use href="#ic-pessoais"/></svg></span><span class="chk-txt"><b>Calçados, bolsas, relógios e jóias</b><span class="leg-sub">Reparo de objetos pessoais</span></span><span class="cnt">3.724</span></label><label class="chk"><input type="checkbox" data-reuso="mobiliario" checked><span class="sw-ic" style="background:#6D4C41"><svg class="ic" aria-hidden="true"><use href="#ic-mobiliario"/></svg></span><span class="chk-txt"><b>Mobiliário</b><span class="leg-sub">Reparo de móveis</span></span><span class="cnt">5.783</span></label><label class="chk"><input type="checkbox" data-reuso="outros_reparo" checked><span class="sw-ic" style="background:#757575"><svg class="ic" aria-hidden="true"><use href="#ic-outros_reparo"/></svg></span><span class="chk-txt"><b>Outros objetos domésticos</b><span class="leg-sub">Reparo não especificado</span></span><span class="cnt">5.375</span></label>
-          <p class="dica">Prolongar a vida de um produto em uso é estratégia circular de
-          primeira ordem (R3 reuso / R4 reparo). São 58.647 estabelecimentos — quatro
-          vezes a base de resíduos inteira —, e é por isso que vivem em tema separado:
-          ligados junto com o resto, afogariam visualmente a infraestrutura de resíduo.</p>
+          <label class="chk"><input type="checkbox" data-reuso="usados" checked><span class="sw-ic" style="background:#00838F"><svg class="ic" aria-hidden="true"><use href="#ic-usados"/></svg></span><span class="chk-txt"><b>Comércio de usados e peças recuperadas</b><span class="leg-sub">Varejo de artigos usados e de peças de veículos e motos</span></span><span class="cnt">14.211</span></label>
+          <p class="dica">Recolocar um produto em circulação é a estratégia
+          <b>Reuso</b>, uma das seis categorias que o escopo pede. São 14.211
+          estabelecimentos de comércio de usados e de peças recuperadas, em tema
+          separado porque, ligados junto com o resto, competiriam visualmente com a
+          infraestrutura de resíduo.</p>
           <p class="nota">Não entram no índice de maturidade, que mede especificamente a
-          cadeia de resíduo sólido. Um sapateiro é economia circular, mas não é
+          cadeia de resíduo sólido. Um ferro-velho é economia circular, mas não é
           infraestrutura de coleta ou reciclagem.</p>
-          <p class="nota">Fica de fora o CNAE 9511-8/00 (reparação de computadores):
-          55.913 estabelecimentos em que a amostra mostrou predomínio de prestador de
-          serviço de TI, não de oficina de conserto. A decisão está registrada no código
-          e é revisável.</p>
+          <p class="nota">Esta camada já teve 58.647 pontos: incluía a divisão 95
+          (reparação de objetos pessoais e domésticos), que saiu em 29/11/2026 por
+          decisão de escopo — eram 44.436 estabelecimentos, 75,8% da camada. O escopo
+          do cliente pede "reuso" e não menciona reparo. Tecnicamente reparar é R4 no
+          esquema dos 9R, então a exclusão é de escopo, não de dado, e está registrada
+          no código. Fica de fora também o CNAE 9511-8/00 (reparação de computadores),
+          por motivo diferente: dos 55.913 estabelecimentos, a amostra mostrou
+          predomínio de prestador de serviço de TI.</p>
         </div>
         
       <div class="painel-tema" data-tema="contexto" style="display:none">
@@ -668,14 +673,14 @@ const matchCamada = ["match", ["get", "camada"], "coleta", "#1D6FB8", "triagem",
 const matchMaterial = ["match", ["get", "material"], "metal", "#546E7A", "plastico", "#D81B60", "outros", "#A1887F", "#999999"];
 const matchCiclo = ["match", ["get", "ciclo"], "compostagem", "#7CB342", "biogas", "#00897B", "biomassa", "#F9A825", "#999999"];
 const matchCircular = ["match", ["get", "circular"], "Reciclagem", "#2E7D32", "Valoriza\u00e7\u00e3o energ\u00e9tica", "#F9A825", "Tratamento/disposi\u00e7\u00e3o", "#757575", "Bioeconomia", "#8D6E63", "Reuso", "#5E35B1", "Remanufatura", "#C2185B", "Log\u00edstica reversa", "#00838F", "#999999"];
-const matchReuso = ["match", ["get", "reuso"], "eletro", "#1565C0", "usados", "#00838F", "pessoais", "#AD1457", "mobiliario", "#6D4C41", "outros_reparo", "#757575", "#999999"];
+const matchReuso = ["match", ["get", "reuso"], "usados", "#00838F", "#999999"];
 const matchTipo = ["match", ["get", "tipo"], "Cooperativa", "#D81B60", "Terceiro setor", "#8E24AA", "P\u00fablica", "#1565C0", "Privada", "#90A4AE", "Pessoa f\u00edsica", "#A1887F", "N\u00e3o informado", "#CFD8DC", "#CFD8DC"];
 const matchPorte = ["match", ["get", "porte"], "Microempresa", "#C5E1A5", "Empresa de pequeno porte", "#66BB6A", "Demais", "#1B5E20", "N\u00e3o informado", "#CFD8DC", "#CFD8DC"];
 const N_CAMADAS = 7;
 /* Os pontos de reuso não carregam `detalhe` — ver dados_app.py. O popup o
    reconstrói daqui, que são 28 entradas contra 60 mil repetições no arquivo. */
-const CNAE_DESC = {"3811400": "Coleta de resíduos não-perigosos", "3812200": "Coleta de resíduos perigosos", "3821100": "Tratamento/disposição não-perigosos", "3822000": "Tratamento/disposição perigosos", "3831901": "Recuperação de sucata de alumínio", "3831999": "Recuperação de sucata metálica", "3832700": "Recuperação de materiais plásticos", "3839401": "Usinas de compostagem", "3839499": "Recuperação de materiais (outros)", "3900500": "Descontaminação", "2212900": "Reforma de pneumáticos usados", "2722802": "Recondicionamento de baterias e acumuladores para veículos", "2950600": "Recondicionamento e recuperação de motores para veículos", "3313902": "Manutenção e reparação de baterias e acumuladores elétricos", "4530704": "Comércio a varejo de peças e acessórios usados para veículos", "4541207": "Comércio a varejo de peças e acessórios usados para motos", "4687701": "Comércio atacadista de resíduos de papel e papelão", "4687702": "Comércio atacadista de resíduos e sucatas não-metálicos", "4687703": "Comércio atacadista de resíduos e sucatas metálicos", "4785799": "Comércio varejista de outros artigos usados", "9512600": "Reparação e manutenção de equipamentos de comunicação", "9521500": "Reparação de eletroeletrônicos de uso pessoal e doméstico", "9529101": "Reparação de calçados, bolsas e artigos de viagem", "9529103": "Reparação de relógios", "9529105": "Reparação de artigos do mobiliário", "9529106": "Reparação de jóias", "9529199": "Reparação de outros objetos pessoais e domésticos"};
-const COR_TIPO = {"coleta": "#1D6FB8", "triagem": "#00897B", "logistica_reversa": "#C2185B", "remanufatura": "#F9A825", "organicos": "#7CB342", "tratamento": "#E65100", "descontaminacao": "#8E24AA", "compostagem": "#7CB342", "biogas": "#00897B", "biomassa": "#F9A825", "eletro": "#1565C0", "usados": "#00838F", "pessoais": "#AD1457", "mobiliario": "#6D4C41", "outros_reparo": "#757575"};
+const CNAE_DESC = {"3811400": "Coleta de resíduos não-perigosos", "3812200": "Coleta de resíduos perigosos", "3821100": "Tratamento/disposição não-perigosos", "3822000": "Tratamento/disposição perigosos", "3831901": "Recuperação de sucata de alumínio", "3831999": "Recuperação de sucata metálica", "3832700": "Recuperação de materiais plásticos", "3839401": "Usinas de compostagem", "3839499": "Recuperação de materiais (outros)", "3900500": "Descontaminação", "2212900": "Reforma de pneumáticos usados", "2722802": "Recondicionamento de baterias e acumuladores para veículos", "2950600": "Recondicionamento e recuperação de motores para veículos", "3313902": "Manutenção e reparação de baterias e acumuladores elétricos", "4530704": "Comércio a varejo de peças e acessórios usados para veículos", "4541207": "Comércio a varejo de peças e acessórios usados para motos", "4687701": "Comércio atacadista de resíduos de papel e papelão", "4687702": "Comércio atacadista de resíduos e sucatas não-metálicos", "4687703": "Comércio atacadista de resíduos e sucatas metálicos", "4785799": "Comércio varejista de outros artigos usados"};
+const COR_TIPO = {"coleta": "#1D6FB8", "triagem": "#00897B", "logistica_reversa": "#C2185B", "remanufatura": "#F9A825", "organicos": "#7CB342", "tratamento": "#E65100", "descontaminacao": "#8E24AA", "compostagem": "#7CB342", "biogas": "#00897B", "biomassa": "#F9A825", "usados": "#00838F"};
 /* O tema Reuso baixa seus 60 mil pontos na primeira abertura. Começa vazio. */
 let geojsonReuso = {type: 'FeatureCollection', features: []};
 let reusoCarregado = false, reusoCarregando = false;
@@ -1329,7 +1334,7 @@ const TEMAS = {
   hub: {titulo: 'Hub Circular'},
   tratamento: {titulo: 'Tratamento de resíduos'},
   biologico: {titulo: 'Ciclo biológico'},
-  reuso: {titulo: 'Reuso e reparo'},
+  reuso: {titulo: 'Reuso'},
   contexto: {titulo: 'Contexto do município'},
 };
 

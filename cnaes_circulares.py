@@ -12,17 +12,22 @@ Isso está errado. A afirmação foi verificada contra a tabela oficial de CNAEs
 categorias TÊM código próprio. O que havia era um recorte estreito: a lista de 10
 cobre só a cadeia de resíduo sólido, que é uma das seis categorias da ISO 59000.
 
-Três dos setores que a PNRS (Lei 12.305/2010) nomeia explicitamente — e que o
-escopo do cliente lista — estavam de fora e agora entram:
+Setores que a PNRS (Lei 12.305/2010) nomeia explicitamente — e que o escopo do
+cliente lista — estavam de fora e entraram em 21/11/2026:
   - pneus ................. 2212-9/00 (reforma de pneumáticos usados)
-  - eletroeletrônicos ..... 9511-8/00, 9512-6/00, 9521-5/00
   - baterias .............. 2722-8/02, 3313-9/02
+  - eletroeletrônicos ..... 9511-8/00, 9512-6/00, 9521-5/00 — e TODOS JÁ SAÍRAM:
+                            o 9511-8/00 em 21/11 (CNAE dominado por TI, ver
+                            EXCLUIDOS) e os outros dois em 29/11, com a divisão
+                            95 (ver REPARO_FORA)
 
 ONDE FOI TRAÇADA A LINHA (e por quê)
 ------------------------------------
-INCLUÍDO - divisão 95 (reparação de objetos pessoais e domésticos): prolongar a
-vida de um produto EM USO é estratégia circular de primeira ordem no esquema dos
-9R (R3 reuse / R4 repair). É o que sustenta "reuso" como categoria viva.
+FORA - divisão 95 (reparação de objetos pessoais e domésticos), desde 29/11/2026:
+reparar é estratégia circular de primeira ordem no esquema dos 9R (R3 reuse /
+R4 repair), mas o escopo do cliente pede "reuso" e nunca menciona reparo. É
+exclusão de ESCOPO, não de dado. Ver REPARO_FORA, que traz a medição e o caminho
+de volta.
 
 FORA - divisão 33 (manutenção e reparação industrial), com UMA exceção: é
 manutenção de bem de capital, rotina de operação industrial, não iniciativa
@@ -64,9 +69,47 @@ REMANUFATURA = {
     '3313902': 'Manutenção e reparação de baterias e acumuladores elétricos',
 }
 
-# Reparo e reuso: manter o produto em uso (reparo) ou recolocá-lo em circulação
-# (revenda de usado). As duas pontas da estratégia "Reuso" do escopo.
+# Reuso: recolocar o produto em circulação (revenda de usado). É a estratégia
+# "Reuso" que o escopo lista entre as seis categorias.
+#
+# A outra ponta — reparo, a divisão 95 — SAIU em 29/11/2026; ver REPARO_FORA.
 REUSO = {
+    '4785799': 'Comércio varejista de outros artigos usados',
+    '4530704': 'Comércio a varejo de peças e acessórios usados para veículos',
+    '4541207': 'Comércio a varejo de peças e acessórios usados para motos',
+}
+
+# Reparo (divisão 95): FORA do mapa desde 29/11/2026, por decisão de escopo.
+#
+# POR QUE SAIU
+# ------------
+# Tecnicamente a inclusão se sustentava: prolongar a vida de um produto em uso é
+# R3/R4 no esquema dos 9R. Mas o escopo do cliente foi medido palavra por palavra
+# e o veredito é inequívoco:
+#     "reuso" .............................. 5 menções (é categoria pedida,
+#                                            e o item 11 pede "% por tipo")
+#     reparo / reparação / conserto /
+#     manutenção / oficina / usado ......... 0 menções
+# Ou seja: a Maiara pediu reuso, nunca pediu reparação. Eram 44.436
+# estabelecimentos, 75,8% da camada — três quartos de uma camada feita para
+# povoar uma categoria do escopo não eram daquela categoria.
+#
+# O QUE O CORTE CUSTA (registrado de propósito)
+# ---------------------------------------------
+# 29.554 dos 44.436 (dois terços do corte) eram o setor Eletroeletrônicos da
+# PNRS — 9512-6/00 (16.180) e 9521-5/00 (13.374). Com a saída, nenhum CNAE do
+# mapa carrega mais esse rótulo de setor, e SETOR_PNRS perdeu as duas entradas.
+# A CATEGORIA "Logística reversa" não foi afetada: ela tem CNAEs próprios de
+# atacado de sucata.
+#
+# COMO REVERTER
+# -------------
+# Mover as linhas desejadas de volta para REUSO e recriar o grupo correspondente
+# em dados_app.REUSO_GRUPOS — a trava `_na_ui_reuso != set(_REUSO)` obriga a
+# fazer as duas coisas, então não há como voltar pela metade sem erro. Os ícones
+# seguem definidos em icones.py justamente para isso. Não é preciso reextrair: o
+# CSV da ampliação continua com estas linhas, e o filtro é na carga.
+REPARO_FORA = {
     '9512600': 'Reparação e manutenção de equipamentos de comunicação',
     '9521500': 'Reparação de eletroeletrônicos de uso pessoal e doméstico',
     '9529101': 'Reparação de calçados, bolsas e artigos de viagem',
@@ -74,9 +117,6 @@ REUSO = {
     '9529105': 'Reparação de artigos do mobiliário',
     '9529106': 'Reparação de jóias',
     '9529199': 'Reparação de outros objetos pessoais e domésticos',
-    '4785799': 'Comércio varejista de outros artigos usados',
-    '4530704': 'Comércio a varejo de peças e acessórios usados para veículos',
-    '4541207': 'Comércio a varejo de peças e acessórios usados para motos',
 }
 
 # Logística reversa: a camada de intermediação que faz o material voltar à
@@ -133,12 +173,13 @@ CATEGORIA.update({c: 'Reuso' for c in REUSO})
 CATEGORIA.update({c: 'Logística reversa' for c in LOGISTICA_REVERSA})
 
 # Setor da PNRS, para os documentos poderem dizer o que cada setor cobre.
+#
+# Eletroeletrônicos saiu em 29/11/2026 junto com a divisão 95: os dois CNAEs que
+# carregavam esse rótulo (9512-6/00 e 9521-5/00) eram reparação. Ver REPARO_FORA.
 SETOR_PNRS = {
     '2212900': 'Pneus',
     '2722802': 'Baterias',
     '3313902': 'Baterias',
-    '9512600': 'Eletroeletrônicos',
-    '9521500': 'Eletroeletrônicos',
 }
 
 # Marca o que entrou na ampliação, para o app e os documentos poderem separar a
@@ -148,10 +189,12 @@ AMPLIACAO = frozenset(REMANUFATURA) | frozenset(REUSO) | frozenset(LOGISTICA_REV
 if __name__ == '__main__':
     print(f'CNAEs no mapa: {len(TODOS)}  '
           f'(resíduos {len(RESIDUOS)} + ampliação {len(AMPLIACAO)})')
-    print(f'excluídos de propósito: {len(EXCLUIDOS)}')
+    print(f'excluídos de propósito: {len(EXCLUIDOS) + len(REPARO_FORA)}  '
+          f'({len(EXCLUIDOS)} por qualidade de dado + {len(REPARO_FORA)} por escopo)')
     for rotulo, grupo in (('RESÍDUOS', RESIDUOS), ('REMANUFATURA', REMANUFATURA),
                           ('REUSO', REUSO), ('LOGÍSTICA REVERSA', LOGISTICA_REVERSA),
-                          ('EXCLUÍDOS', EXCLUIDOS)):
+                          ('EXCLUÍDOS', EXCLUIDOS),
+                          ('REPARO — FORA POR ESCOPO (29/11/2026)', REPARO_FORA)):
         print(f'\n{rotulo} ({len(grupo)})')
         for c, d in sorted(grupo.items()):
             pnrs = f'  [PNRS: {SETOR_PNRS[c]}]' if c in SETOR_PNRS else ''

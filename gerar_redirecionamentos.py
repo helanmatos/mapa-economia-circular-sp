@@ -15,18 +15,56 @@ apresentação, e um deles está citado no documento de escopo do cliente (o
 404 para quem clicasse.
 
 O problema é que estavam congelados na base de julho e mostravam 8.958
-estabelecimentos, contra os 24.171 que o mapa de hoje mostra no mesmo escopo —
-pouco mais de um terço. Alguém abrindo um deles durante a apresentação veria um
-número que contradiz o telão.
+estabelecimentos, contra os 24.171 que o mapa mostrava no mesmo escopo na
+medição de 30/11/2026 — pouco mais de um terço. Alguém abrindo um deles durante
+a apresentação veria um número que contradiz o telão.
 
 QUAL NÚMERO VAI NO AVISO
 ------------------------
-O aviso compara 8.958 com 24.171, não com o total de 82.818 (24.171 + 58.647 de
-reuso e reparo). O motivo é que 24.171 é o que o visitante encontra na tela ao
-cair no mapa: a camada de reuso e reparo vem DESLIGADA. Prometer 82.818 e
-entregar uma tela que diz 24.171 recriaria, invertido, o problema que este
-arquivo existe para resolver. A camada aparece no aviso como o que ela é —
-opcional, e à parte.
+O aviso compara o número da primeira entrega com o que o visitante encontra na
+tela ao cair no mapa — a cadeia de resíduos — e NÃO com a soma dessa cadeia mais
+a camada opcional de Reuso. O motivo é que a camada de Reuso vem DESLIGADA:
+prometer a soma e entregar uma tela que mostra menos recriaria, invertido, o
+problema que este arquivo existe para resolver. A camada aparece no aviso como o
+que ela é — opcional, e à parte.
+
+A lição não depende do tamanho da camada: o número prometido é o que a TELA
+mostra, não o que o dataset soma. Por isso nenhuma cifra vai escrita à mão NO
+QUE É PUBLICADO: as três páginas e o PDF recebem números medidos a cada execução
+(ver main(), que os tira de dados_app.carrega(); os totais da ampliação vivem em
+ampliacao_numeros.py).
+
+AS CIFRAS DESTA DOCSTRING SÃO OUTRA COISA
+-----------------------------------------
+Até 30/11/2026 este cabeçalho afirmava que "nenhuma das cifras está escrita
+neste texto". Não era verdade: três estão, e continuam, porque descrevem o
+passado ou o motivo de o arquivo existir — e porque docstring de módulo não
+aceita interpolação (um f-string na primeira linha deixa de ser docstring).
+Nenhuma delas chega ao conteúdo publicado. São estas:
+
+  8.958 ... medição CONGELADA do commit 02634dd, o ponto do histórico em que as
+            quatro páginas da primeira entrega ainda estavam íntegras. Não muda
+            mais. O mesmo valor está em N_ANTIGO_ESPERADO e é reconferido contra
+            o git a cada execução por confere_numero_antigo(), que aborta a
+            geração se divergir — é o único literal com trava automática.
+  24.171 .. quanto a cadeia de resíduos mostrava na medição de 30/11/2026, aqui
+            só para dar a ordem de grandeza da comparação. Esse número MUDA a
+            cada reprocessamento: o que vai ao ar é o n_hoje medido na execução,
+            não este. Se divergirem, o certo é o medido, e esta data é o aviso.
+  58.647 .. tamanho da camada ANTES do corte de 29/11/2026 (ver o parágrafo
+            seguinte). Estado anterior, datado, mantido como registro histórico.
+
+Qualquer cifra nova que se queira acrescentar aqui tem de cair numa destas duas
+caixas: ou é um ponto imutável do histórico, ou vem datada. A regra do projeto
+— número publicado sai de função que o apura — vale sem exceção para o texto
+que as páginas e o PDF entregam.
+
+ATUALIZADO EM 29/11/2026: até essa data a camada se chamava "reuso e reparo" e
+tinha 58.647 pontos, porque incluía a divisão 95 do CNAE (reparação). A divisão
+saiu por decisão de escopo e sobrou a ponta de reuso propriamente dita — bem
+menor que a cadeia de resíduos, e não mais múltiplos dela. A regra acima não
+mudou com isso, mas a prosa mudou: qualquer frase que descrevesse a camada como
+maior que a base de resíduos ficou falsa e não pode voltar.
 
 A solução é a terceira via: o endereço continua respondendo, mas entrega o mapa
 atual em vez do conteúdo velho. Nenhum link quebra e o número velho sai de
@@ -144,6 +182,22 @@ def milhar(n):
     return f'{n:,}'.replace(',', '.')
 
 
+# O nome e o conteúdo da camada opcional saem de dados_app.REUSO_GRUPOS, a mesma
+# estrutura que desenha a interface — assim o aviso não pode descrever uma camada
+# que o mapa já não tem. Virou função em 29/11/2026: o texto trazia "reuso e
+# reparo" à mão, e quando a divisão 95 (reparação) saiu do recorte por decisão de
+# escopo, as três páginas no ar passaram a prometer oficinas de conserto que a
+# camada não tem mais. Sobrou um balde só, em vez dos cinco de antes.
+def conteudo_reuso():
+    nomes = [v['nome'] for v in dados_app.REUSO_GRUPOS.values()]
+    if len(nomes) > 1:
+        texto = ', '.join(nomes[:-1]) + ' e ' + nomes[-1]
+    else:
+        texto = nomes[0]
+    # os nomes vêm capitalizados para a legenda; aqui entram no meio da frase
+    return texto[0].lower() + texto[1:]
+
+
 MOLDE = '''<!doctype html>
 <html lang="pt-BR">
 <head>
@@ -186,8 +240,9 @@ location.replace(__DESTINO_JSON__);
   <h1>Esta página foi substituída</h1>
   <p>O <b>__TITULO__</b> era da primeira entrega (julho/2026) e mostrava
      <b>__N_ANTIGO__</b> estabelecimentos. O mapa atual tem <b>__N_HOJE__</b> no
-     mesmo escopo &mdash; mais uma camada opcional de <b>__N_REUSO__</b> de reuso
-     e reparo, que vem desligada &mdash; e __EQUIVALENTE__.</p>
+     mesmo escopo &mdash; mais a camada opcional <b>Reuso</b>, com
+     <b>__N_REUSO__</b> pontos de __CONTEUDO_REUSO__, que vem desligada &mdash; e
+     __EQUIVALENTE__.</p>
   <p><a class="botao" href="__DESTINO_ATTR__">Abrir o mapa atual</a></p>
   <p class="nota">Você deveria ter sido levado para lá automaticamente. Se está
      lendo isto, o redirecionamento não funcionou neste navegador.</p>
@@ -212,7 +267,8 @@ def escreve_htmls(n_antigo, n_hoje, n_reuso):
                 .replace('__EQUIVALENTE__', p['equivalente'])
                 .replace('__N_ANTIGO__', milhar(n_antigo))
                 .replace('__N_HOJE__', milhar(n_hoje))
-                .replace('__N_REUSO__', milhar(n_reuso)))
+                .replace('__N_REUSO__', milhar(n_reuso))
+                .replace('__CONTEUDO_REUSO__', conteudo_reuso()))
         io.open(p['arquivo'], 'w', encoding='utf-8').write(html)
         print(f"  {p['arquivo']:34} -> {p['destino']}  ({len(html):,} bytes)")
 
@@ -243,9 +299,10 @@ def escreve_pdf(n_antigo, n_hoje, n_reuso):
         'coleta, tratamento e reciclagem de resíduos.', corpo))
     s.append(Paragraph(
         f'O mapa hoje tem <b>{milhar(n_hoje)}</b> estabelecimentos e usinas no mesmo '
-        f'escopo, mais uma camada opcional de <b>{milhar(n_reuso)}</b> de reuso e '
-        'reparo que vem desligada. Cobre cinco temas e teve correções de método que '
-        'mudam números publicados. <b>Não use este documento como referência.</b>',
+        f'escopo, mais a camada opcional <b>Reuso</b> &mdash; {milhar(n_reuso)} pontos '
+        f'de {conteudo_reuso()} &mdash;, que vem desligada. Cobre cinco temas e teve '
+        'correções de método que mudam números publicados. <b>Não use este documento '
+        'como referência.</b>',
         corpo))
     s.append(Spacer(1, 6))
     s.append(Paragraph('Os documentos atuais', ParagraphStyle(
@@ -295,13 +352,13 @@ def main():
     D = dados_app.carrega()
     _p = [f['properties'] for f in D['pontos']['features']]
     # n_hoje é só a camada que o mapa abre mostrando — é com ela que o 8.958 da
-    # primeira entrega se compara, e é ela que o visitante vê na tela. Reuso e
-    # reparo entra separado porque a camada vem desligada (ver docstring).
+    # primeira entrega se compara, e é ela que o visitante vê na tela. O Reuso
+    # entra separado porque a camada vem desligada (ver docstring).
     n_hoje = len(_p)
     n_reuso = len(D['pontos_reuso']['features'])
     print(f'primeira entrega: {milhar(n_antigo)} pontos '
           f'(medido em {COMMIT_CONGELADO})   hoje: {milhar(n_hoje)} '
-          f'(+ {milhar(n_reuso)} de reuso e reparo, camada desligada)')
+          f'(+ {milhar(n_reuso)} de reuso, camada desligada)')
     escreve_htmls(n_antigo, n_hoje, n_reuso)
     escreve_pdf(n_antigo, n_hoje, n_reuso)
 

@@ -118,6 +118,22 @@ def e_academia(razao_social):
 # CNPJ básico ("65.752.017 ARMELINDO FERREIRA DO NASCIMENTO"). Na edição de
 # 2026-09-14 isso é 17.285 de 83.338 empresas (20,7%) com CPF embutido.
 #
+# CUIDADO COM O DENOMINADOR: 83.338 é a EXTRAÇÃO INTEIRA da Receita, o universo
+# sobre o qual esta limpeza roda — aqui, na origem, antes de qualquer recorte de
+# CNAE. NÃO é o tamanho da base publicada no mapa, que é bem menor porque o
+# recorte vigente (cnaes_circulares.TODOS) deixou CNAEs de fora, entre eles a
+# divisão 95 inteira em 29/11/2026. Quem apura a base publicada é
+# `cadastro_numeros.N_EMPRESAS`, e é de lá que o número sai para os documentos;
+# de propósito não repito a cifra dele aqui, para este comentário não envelhecer
+# junto com o recorte. Reaproveitar 83.338 como tamanho da base foi exatamente o
+# erro que os quatro documentos e o README cometeram até 30/11/2026.
+#
+# O par 17.285/83.338 fica literal porque o arquivo bruto de EMPRESAS da Receita
+# não é versionado no repositório: não há como recontar a partir do que sobrou. O
+# mesmo registro vive em cadastro_numeros.CPF_REMOVIDOS e N_EXTRACAO_BRUTA, e o
+# texto que vai aos documentos é CAD.paragrafo_cpf(), que já diz explicitamente
+# que os dois números falam da extração, não da base.
+#
 # O mapa é público e o CSV enriquecido é arquivo rastreado no repositório, então
 # o CPF sairia nas duas pontas. Mascarar só no popup não resolveria: bastaria
 # baixar o CSV. Por isso a limpeza é feita AQUI, na origem, e o CPF não chega a

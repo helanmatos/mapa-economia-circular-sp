@@ -31,6 +31,7 @@ from reportlab.lib.fonts import addMapping
 import dados_app
 import maturidade as m
 import ampliacao_numeros as AMP
+import cadastro_numeros as CAD
 
 # Fontes EMBUTIDAS no PDF. As base-14 (Helvetica) não são embutidas pelo reportlab:
 # o leitor precisa ter uma substituta, e há leitores que não têm e mostram a página
@@ -46,7 +47,11 @@ addMapping('Corpo', 0, 1, 'Corpo-Italico')
 addMapping('Corpo', 1, 1, 'Corpo-NegritoItalico')
 
 SAIDA = 'relatorio_entrega_mapa_economia_circular.pdf'
-DATA = 'emitido em 27/09/2026, revisado em 28/11/2026'
+# 29/11/2026: a capa dizia "revisado em 28/11/2026" enquanto a seção 5 passou a
+# descrever o corte da divisão 95, feito em 29/11 — data de capa anterior à
+# mudança que o documento relata é o tipo de incoerência que o leitor nota antes
+# do conteúdo.
+DATA = 'emitido em 27/09/2026, revisado em 29/11/2026'
 URL_MAPA = 'https://helanmatos.github.io/mapa-economia-circular-sp/'
 CAPTURAS = 'docs/capturas'
 
@@ -106,6 +111,12 @@ N_RESIDUOS_MAPA = sum(1 for f in D['pontos']['features']
 N_AMPL_MAPA = sum(1 for f in D['pontos']['features']
                   if f['properties'].get('setor') == 'ampliacao')
 N_REUSO_MAPA = len(D['pontos_reuso']['features'])
+# Quantos pictogramas o mapa de fato usa. Contado das mesmas estruturas que o app
+# desenha (icones.confere() valida que cada uma tem ícone), e não à mão: era "15"
+# literal e ficou errado em 29/11/2026, quando a divisão 95 saiu do recorte e os
+# quatro grupos de reparo deixaram de existir na interface.
+N_TIPOS_ICONE = len(set(dados_app.CAMADAS) | set(dados_app.CICLOS)
+                    | set(dados_app.REUSO_GRUPOS))
 DIST = A['dist_municipal']
 EST = A['dist_estagio']
 # os três números que o mapa agora mostra na tela de abertura. Vêm de
@@ -164,8 +175,12 @@ N_FORA_AMPL = N_FORA_TOTAL - N_FORA_RES
 _LINHAS_REL = list(_csv_rel.DictReader(open('empresas_sp_circular_enriquecido.csv', encoding='utf-8')))
 # a frase fala dos estabelecimentos NO MAPA, entao as empresas distintas tambem
 N_EMPRESAS_DISTINTAS = len({_r['cnpj_basico'] for _r in _LINHAS_REL if _r['latitude']})
-_sem_fant = sum(1 for _r in _LINHAS_REL if not (_r['nome_fantasia'] or '').strip())
-PCT_SEM_FANTASIA = round(100 * _sem_fant / len(_LINHAS_REL))
+# O nome fantasia é apurado sobre a BASE INTEIRA do recorte vigente, não só
+# sobre o CSV de resíduos. As duas frases que publicam este número falam de
+# clicar em qualquer ponto de qualquer aba — o que inclui o tema Reuso —, e
+# apurar só sobre resíduos dava 79% de um universo que é 40% da base. Sobre os
+# 38.167 estabelecimentos são 74%.
+PCT_SEM_FANTASIA = CAD.pct(CAD.SEM_FANTASIA, CAD.N_ESTABELECIMENTOS)
 # POR QUE cada um dos que ficaram fora do mapa ficou fora. São dois motivos
 # diferentes e a frase precisa separá-los: a maioria TEM coordenada de CEP, que
 # foi descartada por cair fora do polígono do município declarado; uma minoria
@@ -329,7 +344,7 @@ P('Em resumo', h1)
 P(f'O <b>Mapa da Economia Circular do Estado de São Paulo</b> reúne, num único endereço na '
   f'internet, <b>{milhar(N_EMPRESAS_MAPA)} estabelecimentos</b> no mapa principal e '
   f'<b>{milhar(N_USINAS)} usinas</b> de energia a partir de biomassa e biogás, mais o tema de '
-  f'reuso e reparo, com outros {milhar(N_REUSO_MAPA)}. O mapa principal junta duas bases: '
+  f'reuso, com outros {milhar(N_REUSO_MAPA)}. O mapa principal junta duas bases: '
   f'{milhar(N_RESIDUOS_MAPA)} estabelecimentos de coleta, triagem, reciclagem, tratamento e '
   f'descontaminação de resíduos — matrizes e filiais, de {milhar(N_EMPRESAS_DISTINTAS)} empresas '
   f'distintas, presentes em {N_MUN_RESIDUOS} dos 645 municípios — e {milhar(N_AMPL_MAPA)} de '
@@ -375,8 +390,11 @@ tabela([
      Paragraph('Onde estão as empresas de cada etapa da cadeia de resíduos?', cel)],
     [Paragraph('<b>Ciclo biológico</b>', cel),
      Paragraph('Onde estão a compostagem e a geração de energia a partir de resíduos orgânicos?', cel)],
-    [Paragraph('<b>Reuso e reparo</b>', cel),
-     Paragraph('Onde estão as oficinas de conserto e o comércio de usados?', cel)],
+    # 29/11/2026: a aba se chamava "Reuso e reparo" e a pergunta falava de oficina de
+    # conserto. A divisão 95 (reparação) saiu do recorte por decisão de escopo, então a
+    # aba virou "Reuso" e só tem comércio de usados — ver a seção 5.
+    [Paragraph('<b>Reuso</b>', cel),
+     Paragraph('Onde está o comércio de usados e de peças recuperadas?', cel)],
     [Paragraph('<b>Contexto</b>', cel),
      Paragraph('Como a infraestrutura circular se relaciona com população e desenvolvimento humano?', cel)],
 ], [4.3 * cm, LARGURA_UTIL - 4.3 * cm])
@@ -384,7 +402,7 @@ P('Recursos em todas as abas', h2)
 topico('<b>Painel lateral</b> com legenda, filtros e números que se atualizam conforme a seleção. '
        'No celular ele começa recolhido e abre pelo botão no canto.')
 topico(f'<b>Clique em qualquer ponto</b> para ver atividade e endereço do estabelecimento — e o '
-       f'nome fantasia, quando existir: {PCT_SEM_FANTASIA}% dos estabelecimentos não têm um '
+       f'nome fantasia, quando existir: {PCT_SEM_FANTASIA} dos estabelecimentos não têm um '
        'registrado na Receita.')
 topico('<b>Barra de escala</b> em quilômetros, no canto inferior esquerdo, e <b>indicação do norte</b> '
        'no canto superior direito.')
@@ -392,7 +410,7 @@ topico('<b>Mapa de localização</b> abaixo do norte, que mostra sempre o nível
        'está na tela: o Brasil quando você vê o estado, o estado quando vê uma região, a região '
        'quando vê um município.')
 topico('<b>Filtro por Região Administrativa</b> e alternância entre pontos e mapa de densidade, nas '
-       'abas de Tratamento, Ciclo biológico e Reuso e reparo.')
+       'abas de Tratamento, Ciclo biológico e Reuso.')
 
 story.append(PageBreak())
 
@@ -507,25 +525,48 @@ figura('11_industria.jpg',
 
 story.append(PageBreak())
 
-# ============================================================ 5. REUSO E REPARO
-P('5. Reuso e reparo — o tema que faltava', h1)
+# ==================================================================== 5. REUSO
+# REESCRITA EM 29/11/2026. O título era "5. Reuso e reparo — o tema que faltava"
+# e a seção descrevia uma camada de 58.647 pontos em cinco grupos, com oficina de
+# conserto dentro. O cliente leu esta seção e perguntou: "parece empresas de
+# manutenção, isso faz parte do solicitado como reuso?". A resposta medida é não
+# — o escopo pede "reuso" cinco vezes e nunca menciona reparo —, então a divisão
+# 95 saiu do recorte e a camada ficou com o comércio de usados.
+#
+# Daí as três exigências desta seção: título que corresponda ao conteúdo, a
+# explicação do corte vinda de AMP.paragrafo_corte_reparo() (fonte única dos
+# quatro documentos, em vez de cada um reescrever a sua versão) e a declaração
+# explícita de que a camada não entra em número publicado nenhum.
+P('5. Reuso — a categoria, e por que o reparo saiu', h1)
 P('Até 21/11/2026 este relatório afirmava que reuso, remanufatura e logística reversa não '
   'apareciam no mapa porque não teriam CNAE próprio na Receita Federal. A afirmação foi '
   'conferida contra a tabela oficial de CNAEs e não se sustenta: as três têm código próprio. O '
   'que havia era um recorte de 10 códigos que cobria apenas a cadeia de resíduo sólido.')
-P(f'Ampliada a lista, as três somam <b>{AMP.milhar(AMP.TOTAL)} estabelecimentos</b> em São '
-  f'Paulo. <b>Logística reversa</b> ({AMP.milhar(AMP.LOGISTICA_REVERSA)}) e <b>remanufatura</b> '
-  f'({AMP.milhar(AMP.REMANUFATURA)}) entraram como camadas do tema Tratamento, porque são '
-  f'infraestrutura da cadeia: a primeira é o elo que faz o material voltar à indústria, a segunda '
-  f'é o destino industrial dele. <b>Reuso e reparo</b> ({AMP.milhar(AMP.REUSO)}) ganharam tema '
-  f'próprio, desligado por padrão — são quatro vezes a base de resíduos inteira e, ligados junto '
-  f'com o resto, afogariam visualmente toda a infraestrutura.')
+P(f'Ampliada a lista para {AMP.N_CNAES} CNAEs, as três somam '
+  f'<b>{AMP.milhar(AMP.TOTAL)} estabelecimentos</b> em São Paulo: '
+  f'{AMP.milhar(AMP.LOGISTICA_REVERSA)} de logística reversa, '
+  f'{AMP.milhar(AMP.REMANUFATURA)} de remanufatura e {AMP.milhar(AMP.REUSO)} de reuso.')
+P(AMP.paragrafo_criterio())
+P('O corte do reparo', h2)
+P(AMP.paragrafo_corte_reparo())
 figura('10_reuso.jpg',
-       'Oficinas de conserto e comércio de usados, em cinco grupos combináveis. Nenhum deles entra '
-       'no índice de maturidade: reparo de objeto doméstico é economia circular, mas não é coleta nem '
-       'reciclagem.')
-P('Entraram também três setores que a PNRS (Lei 12.305/2010) nomeia explicitamente e que o '
-  'recorte antigo não alcançava: <b>pneus</b>, <b>eletroeletrônicos</b> e <b>baterias</b>.')
+       'O tema <b>como era até 29/11/2026</b>, antes do corte: os cinco grupos do painel e a '
+       'contagem que aparece nele são o estado anterior, e é exatamente o que esta seção explica '
+       'ter saído. Hoje o tema se chama Reuso e tem um grupo só, '
+       f'“{list(dados_app.REUSO_GRUPOS.values())[0]["nome"]}”, com '
+       f'{milhar(N_REUSO_MAPA)} pontos no mapa.')
+P(f'<b>A camada de reuso não entra em nenhuma contagem do mapa nem no índice de maturidade.</b> '
+  f'Os {milhar(N_EMPRESAS_MAPA + N_USINAS)} pontos do mapa principal, as contagens por região e '
+  f'por município e o índice de maturidade são todos da cadeia de resíduo sólido; os '
+  f'{milhar(N_REUSO_MAPA)} pontos de reuso são contados sempre à parte, em tema próprio que '
+  f'<b>vem desligado</b> — os pontos só são baixados quando alguém abre a aba. Quem olhar o mapa '
+  f'sem tocar em nada não vê um único ponto desta camada. Há uma exceção, e ela está declarada '
+  f'onde acontece: o perfil cadastral da seção 6 descreve a base inteira, com a camada dentro.',
+  caixa)
+P('Entraram também setores que a PNRS (Lei 12.305/2010) nomeia explicitamente e que o '
+  f'recorte antigo não alcançava: <b>{"</b> e <b>".join(AMP.SETORES_PNRS_RECUPERADOS)}</b> — '
+  'eletroeletrônicos esteve nessa lista até 29/11/2026 e saiu com a divisão 95, pelo motivo '
+  'descrito acima.')
 P(AMP.paragrafo_exclusao())
 
 story.append(PageBreak())
@@ -536,38 +577,61 @@ P('O item 5 do escopo pede classificar as iniciativas por tipo (pública, privad
   'e por escala. Isso ficou em branco até 21/11/2026 porque a base de estabelecimentos da Receita '
   'não traz essa informação — ela está no arquivo de EMPRESAS, que é outro arquivo, indexado pelos '
   'oito primeiros dígitos do CNPJ.')
-P('Cruzados os dois, o resultado é um achado em si: <b>99,5% são empresas privadas e 92,7% são '
-  'microempresas</b>, com 83,8% declarando capital social de até R$ 50 mil. A economia circular '
-  'formal de São Paulo é micro e privada — não uma rede de cooperativas nem de programas '
-  'públicos. As cooperativas existem (356, forma jurídica da maioria das organizações de '
-  'catadores) mas são 0,4% do universo formal; o terceiro setor são 66 organizações.')
+# Todo o bloco cadastral desta seção vem de cadastro_numeros (CAD), apurado
+# sobre o recorte VIGENTE do mapa. Até 30/11/2026 estes números eram lidos do
+# cadastro inteiro — a extração de 83.338 empresas, com a divisão 95 de reparo
+# ainda dentro — e publicados como se fossem o perfil da base, que tem outro
+# tamanho. Nenhuma cifra cadastral volta a ser escrita à mão aqui.
+P(f'O universo desta seção são as <b>{CAD.milhar(CAD.N_EMPRESAS)} empresas</b> por trás dos '
+  f'{CAD.milhar(CAD.N_ESTABELECIMENTOS)} estabelecimentos do mapa — a base inteira, <b>com a '
+  f'camada de reuso dentro</b>. É o único lugar deste relatório em que ela entra numa conta: '
+  f'{CAD.milhar(CAD.SO_REUSO)} dessas empresas aparecem aqui só por causa dela. Sem a camada o '
+  f'universo seria de {CAD.milhar(CAD.N_EMPRESAS_SEM_REUSO)} empresas, e um número abaixo mudaria '
+  f'de verdade: a fatia de microempresas cairia de {CAD.pct(CAD.MICROEMPRESAS)} para '
+  f'{CAD.pct(CAD.MICRO_SEM_REUSO, CAD.N_EMPRESAS_SEM_REUSO)}, porque o comércio de usados é ainda '
+  f'mais micro do que a cadeia de resíduo.')
+P(CAD.paragrafo_tipo_porte())
 figura('12_tipo.jpg',
        'O mapa colorido por tipo de organização. O cinza-azulado é a empresa privada, que domina; '
        'o rosa destaca as cooperativas, que é o que interessa enxergar.')
-P('<b>Academia não aparece, e isso é limitação de fonte, não achado.</b> A natureza jurídica não '
-  'tem código para universidade: a USP é autarquia estadual, a Unesp e a Unicamp são fundações '
-  'públicas, os mesmos códigos de qualquer órgão. Buscar pela razão social encontra 1 resultado em '
-  '83.338, e esse é falso positivo. O motivo é simples: universidade não se cadastra com CNAE de '
-  'resíduo nem de reparo. Mapeá-la exige outra fonte, como o Diretório de Grupos de Pesquisa do '
-  'CNPq.')
-P('<b>Cada ponto abre com um pictograma do que a iniciativa faz</b> — caminhão para coleta, funil '
-  'para triagem, meia-volta para logística reversa, poltrona para reparo de mobiliário. São '
-  'um ícone para cada um dos 15 tipos do mapa, na mesma cor que a categoria tem na legenda, e aparecem '
-  'também nas listas de camadas: um pictograma que só existe no popup é decoração, porque ninguém '
-  'aprendeu o que ele significa.')
+# No recorte vigente a heurística de razão social não encontra NENHUMA academia.
+# Antes encontrava um único achado, e falso positivo — era um CNAE 9529105
+# (reparação de bicicletas), que saiu no corte de 29/11/2026. Zero achado
+# REFORÇA a limitação de fonte; não é perda de resultado.
+P(f'<b>Academia não aparece, e isso é limitação de fonte, não achado.</b> '
+  f'{CAD.paragrafo_academia()}')
+# "poltrona para reparo de mobiliário" e "15 tipos" descreviam o mapa de antes do
+# corte de 29/11/2026: o ícone de mobiliário continua definido em icones.py, mas
+# nenhuma categoria do mapa o usa mais. O número de tipos passa a ser contado das
+# próprias estruturas que o app desenha, para não envelhecer de novo.
+P(f'<b>Cada ponto abre com um pictograma do que a iniciativa faz</b> — caminhão para coleta, '
+  f'funil para triagem, meia-volta para logística reversa, etiqueta de preço para comércio de '
+  f'usados. São um ícone para cada um dos {N_TIPOS_ICONE} tipos do mapa, na mesma cor que a '
+  f'categoria tem na legenda, e aparecem também nas listas de camadas: um pictograma que só '
+  f'existe no popup é decoração, porque ninguém aprendeu o que ele significa.')
+# "Cerca de 300" é a ESTIMATIVA do exercício que descartou o logo real (quantos
+# estabelecimentos sobrariam com domínio de e-mail próprio e aproveitável), não
+# uma apuração da base — por isso tem nome próprio e fica explícito no texto.
+# NÃO recalcule o percentual sobre a base de hoje. O funil inteiro foi medido em
+# 21/11/2026 sobre os 84.194 pontos de então, e 300 é o que sobrava DELES — 0,4%,
+# como o README registra. Dividir os mesmos 300 pelos 38.167 atuais publicaria
+# 0,8% para a mesma medição e faria este relatório discordar do README sobre um
+# número que os dois tiram do mesmo exercício. A estimativa fica datada contra a
+# base em que foi feita, e sem percentual recalculado.
+_EST_LOGO_APROVEITAVEL = 300
+_PONTOS_NA_MEDICAO_LOGO = 84_194
 P('A alternativa — exibir o <b>logo real</b> de cada empresa — foi medida e descartada. A base não '
-  'tem site nem logo, e a única ponte seria o domínio do e-mail. Mas o e-mail do MEI quase nunca é '
-  'dele: é do contador (o domínio maismei.com.br sozinho aparece em 553 empresas). Depois de todos '
-  'os filtros possíveis, o resultado seriam cerca de 300 pins com logo — 0,4% do mapa — e um em cada '
-  'três mostraria a empresa errada. Logo errado no pin de uma empresa é erro de dado.')
-P('A razão social resolve de passagem o maior buraco do popup: o nome fantasia está vazio em 79% '
-  'dos estabelecimentos, e esses pontos abriam sem identificação nenhuma. A razão social está '
-  'preenchida em 100% da base.')
-P('<b>Uma ressalva de privacidade.</b> O MEI não tem nome empresarial: a Receita monta a razão '
-  'social juntando o nome da pessoa ao seu CPF, e isso são 17.285 das 83.338 empresas (20,7%). '
-  'Como o mapa é público, o CPF é removido na origem, antes de ser gravado em qualquer arquivo '
-  'derivado. O estabelecimento continua identificado pelo CNPJ, que é dado público de pessoa '
-  'jurídica.')
+  'tem site nem logo, e a única ponte seria o domínio do e-mail. Essa ponte não se sustenta. '
+  + CAD.paragrafo_email_contador() +
+  f' Depois de todos os filtros possíveis sobrariam cerca de {_EST_LOGO_APROVEITAVEL} pins com '
+  f'logo — estimativa de 21/11/2026, sobre os {milhar(_PONTOS_NA_MEDICAO_LOGO)} pontos que a '
+  f'extração tinha então — e um em cada três mostraria a empresa errada. Logo errado no pin de '
+  f'uma empresa é erro de dado.')
+P(f'A razão social resolve de passagem o maior buraco do popup: o nome fantasia está vazio '
+  f'em {PCT_SEM_FANTASIA} dos estabelecimentos, e esses pontos abriam sem identificação '
+  f'nenhuma. A razão social está preenchida em '
+  f'{CAD.pct(CAD.RAZAO_SOCIAL_PREENCHIDA, CAD.N_ESTABELECIMENTOS)} da base.')
+P(f'<b>Uma ressalva de privacidade.</b> {CAD.paragrafo_cpf()}')
 
 story.append(PageBreak())
 

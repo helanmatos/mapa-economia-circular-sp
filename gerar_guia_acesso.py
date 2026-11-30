@@ -32,6 +32,7 @@ from reportlab.platypus import (PageBreak, Paragraph, SimpleDocTemplate, Spacer,
                                 Table, TableStyle)
 
 import ampliacao_numeros as AMP
+import cadastro_numeros as CAD
 import dados_app
 from stats_geocodificacao import apura as apura_geo
 
@@ -313,20 +314,32 @@ tabela([[Paragraph('Fonte', cel_b), Paragraph('O que forneceu', cel_b),
        + [[Paragraph(f, cel), Paragraph(o, cel), Paragraph(r, cel)] for f, o, r in FONTES],
        [4.3 * cm, 8.1 * cm, 4.0 * cm])
 
-P('Três decisões que moldaram a captação', h2)
+# Eram "três decisões" até 29/11/2026. O corte da divisão 95 (reparo) virou a
+# quarta: sem ele, o guia diria que a ampliação de 21/11 produziu o recorte de
+# hoje — e o leitor não entenderia por que a aba se chama só "Reuso". A ordem é
+# cronológica (ampliação e exclusão do 9511-8/00 em 21/11, corte em 29/11), e o
+# número de CNAEs vem de AMP.N_CNAES para não envelhecer com o próximo recorte.
+P('Quatro decisões que moldaram a captação', h2)
 topico('<b>A base de CNPJ é baixada em streaming.</b> O arquivo de estabelecimentos da Receita '
        'passa de 20 GB quando descompactado; o script filtra enquanto baixa, e o arquivo '
        'inteiro nunca toca o disco. Sem isso a atualização dependeria de uma máquina com '
        'espaço que nem sempre existe.')
-topico(f'<b>A lista de atividades foi ampliada de 10 para {AMP.N_CNAES} códigos CNAE</b> em '
-       '21/11/2026. O recorte inicial cobria só a cadeia de resíduo sólido, o que fazia três '
-       'das seis categorias da ISO 59000 — reuso, remanufatura e logística reversa — '
-       f'aparecerem zeradas. Elas têm código próprio: são {milhar(AMP.TOTAL)} estabelecimentos '
-       'que estavam fora por limite do recorte, não por ausência na fonte.')
+topico('<b>A lista de atividades foi ampliada</b> em 21/11/2026, dos 10 CNAEs da cadeia de '
+       f'resíduo sólido para os {AMP.N_CNAES} códigos do recorte atual. O recorte inicial '
+       'fazia três das seis categorias da ISO 59000 — reuso, remanufatura e logística '
+       f'reversa — aparecerem zeradas. Elas têm código próprio: são {milhar(AMP.TOTAL)} '
+       'estabelecimentos que estavam fora por limite do recorte, não por ausência na fonte.')
 topico('<b>Um código foi deliberadamente excluído.</b> O CNAE de reparação de computadores '
        f'({AMP.EXCLUIDO_CNAE}) traria {milhar(AMP.EXCLUIDO_N)} estabelecimentos, mas uma '
        'amostra mostrou predomínio de prestador de serviço de TI, não de oficina de conserto. '
-       'Ficou de fora, e a decisão está registrada no código para poder ser revista.')
+       'Ficou de fora por qualidade do dado, e a decisão está registrada no código para poder '
+       'ser revista.')
+topico('<b>O reparo saiu do recorte em 29/11/2026.</b> A divisão 95 do CNAE — reparação de '
+       'objetos pessoais e domésticos — foi retirada porque o documento de escopo pede '
+       '"reuso" e não menciona reparo, conserto nem oficina. É exclusão de escopo, não de '
+       'dado: reparar é R4 no esquema dos 9R, e a volta é de duas linhas de código. Por isso '
+       'o tema do mapa se chama <b>Reuso</b> e traz o comércio de usados e de peças '
+       'recuperadas, sem oficinas.')
 
 # ============================================================ 5. ORGANIZAÇÃO
 P('Como os dados foram organizados', h1)
@@ -353,10 +366,25 @@ topico(f'<b>Por CEP, para o que faltou.</b> Recuperou {milhar(GEO["segunda_passa
        f'{milhar(GEO["faltou_apos_primeira"])} endereços que o OpenStreetMap não encontrou — '
        'quase todos de cidades pequenas do interior. Cada coordenada é validada contra o '
        'polígono do município declarado no CNPJ: se cai fora, é descartada.')
-topico('<b>Por logradouro, para a ampliação.</b> Os estabelecimentos de reuso e reparo são '
-       f'{milhar(N_REUSO)} — quatro vezes a base de resíduos — e foram localizados pelo nome '
-       'da rua, em cerca de 35 horas de coleta contínua. Antes disso eles caíam no centro do '
-       'município: em São Paulo, doze mil endereços diferentes no mesmo ponto.')
+# Reescrito em 29/11/2026. A frase dizia "os estabelecimentos de reuso e reparo
+# são N — quatro vezes a base de resíduos": com a saída da divisão 95 a camada
+# ficou MENOR que a base de resíduos, e a comparação virou mentira. As horas de
+# coleta e a quantidade de endereços empilhados também eram do recorte antigo,
+# que era bem maior — então a frase descreve o esforço sem cravar cifra que já
+# não se pode reapurar do recorte vigente.
+#
+# Corrigido em 30/11/2026: a frase afirmava que TODOS os pontos do tema vieram do
+# nome da rua. Um sexto deles veio do CEP — que é o ponto de referência da faixa,
+# não o número do imóvel —, ou seja, a afirmação era falsa justamente na parte
+# menos precisa da camada. Quem apura a divisão é
+# CAD.paragrafo_geocodificacao_reuso(); o esforço de coleta segue descrito sem
+# cifra, pelo motivo do parágrafo acima.
+topico('<b>Por logradouro, para a ampliação.</b> '
+       + CAD.paragrafo_geocodificacao_reuso()
+       + ' A coleta foi contínua, de mais de um dia, e rodou sobre a extração ampliada '
+         'inteira — maior que o recorte que ficou no mapa. Antes disso esses pontos caíam '
+         'no centro do município: em São Paulo, milhares de endereços diferentes no mesmo '
+         'ponto.')
 P(f'<b>Resultado:</b> {PCT_NO_MAPA}% dos estabelecimentos têm coordenada e aparecem no mapa, e '
   f'{PCT_NUMERO}% estão no endereço com número. O restante cai na rua certa sem o número, no '
   'centro da área do CEP ou no centro do município — e o balão de cada ponto diz qual é o caso '

@@ -5,7 +5,7 @@ Cinco temas numa página só, compartilhando a mesma fonte de dados:
   1. Hub Circular   — maturidade por RA -> município -> empresas (drill-down)
   2. Tratamento     — 7 camadas combináveis + sub-camada de materiais
   3. Ciclo biológico— compostagem, biogás e biomassa, dimensionados por potência
-  4. Reuso e reparo — 60 mil oficinas e comércio de usados (carregado sob demanda)
+  4. Reuso — comércio de usados e peças recuperadas (carregado sob demanda)
   5. Contexto       — população, densidade e IDH por município
 
 O tema 4 é a exceção à regra "nenhum dado é recarregado": seus 60 mil pontos
@@ -422,7 +422,7 @@ if TEM_CONTEXTO:
 # no tema próprio). A legenda diz onde eles estão em vez de mostrar um número que
 # não corresponde ao que está na tela.
 ONDE_VER = {
-    'Reuso': 'no tema <b>Reuso e reparo</b>',
+    'Reuso': 'no tema <b>Reuso</b>',
 }
 leg_circular = ''.join(
     item_legenda(v['cor'],
@@ -1484,7 +1484,7 @@ const TEMAS = {
   hub: {titulo: 'Hub Circular'},
   tratamento: {titulo: 'Tratamento de resíduos'},
   biologico: {titulo: 'Ciclo biológico'},
-  reuso: {titulo: 'Reuso e reparo'},
+  reuso: {titulo: 'Reuso'},
   contexto: {titulo: 'Contexto do município'},
 };
 
@@ -2702,8 +2702,8 @@ HTML = '''<!DOCTYPE html>
         <span class="aba-sub">7 camadas combináveis</span></button>
       <button class="aba" data-tema="biologico">Ciclo biológico
         <span class="aba-sub">Compostagem, biogás e biomassa</span></button>
-      <button class="aba" data-tema="reuso">Reuso e reparo
-        <span class="aba-sub">__N_REUSO__ oficinas e usados</span></button>__ABA_CTX__
+      <button class="aba" data-tema="reuso">Reuso
+        <span class="aba-sub">__N_REUSO__ usados e peças</span></button>__ABA_CTX__
     </nav></div>
   </header>
 
@@ -2878,17 +2878,22 @@ HTML = '''<!DOCTYPE html>
             Baixando os pontos de reuso…</div>
           <div class="secao">Atividade (combinável)</div>
           __CHK_REUSO__
-          <p class="dica">Prolongar a vida de um produto em uso é estratégia circular de
-          primeira ordem (R3 reuso / R4 reparo). São __N_REUSO__ estabelecimentos — quatro
-          vezes a base de resíduos inteira —, e é por isso que vivem em tema separado:
-          ligados junto com o resto, afogariam visualmente a infraestrutura de resíduo.</p>
+          <p class="dica">Recolocar um produto em circulação é a estratégia
+          <b>Reuso</b>, uma das seis categorias que o escopo pede. São __N_REUSO__
+          estabelecimentos de comércio de usados e de peças recuperadas, em tema
+          separado porque, ligados junto com o resto, competiriam visualmente com a
+          infraestrutura de resíduo.</p>
           <p class="nota">Não entram no índice de maturidade, que mede especificamente a
-          cadeia de resíduo sólido. Um sapateiro é economia circular, mas não é
+          cadeia de resíduo sólido. Um ferro-velho é economia circular, mas não é
           infraestrutura de coleta ou reciclagem.</p>
-          <p class="nota">Fica de fora o CNAE 9511-8/00 (reparação de computadores):
-          55.913 estabelecimentos em que a amostra mostrou predomínio de prestador de
-          serviço de TI, não de oficina de conserto. A decisão está registrada no código
-          e é revisável.</p>
+          <p class="nota">Esta camada já teve 58.647 pontos: incluía a divisão 95
+          (reparação de objetos pessoais e domésticos), que saiu em 29/11/2026 por
+          decisão de escopo — eram 44.436 estabelecimentos, 75,8% da camada. O escopo
+          do cliente pede "reuso" e não menciona reparo. Tecnicamente reparar é R4 no
+          esquema dos 9R, então a exclusão é de escopo, não de dado, e está registrada
+          no código. Fica de fora também o CNAE 9511-8/00 (reparação de computadores),
+          por motivo diferente: dos 55.913 estabelecimentos, a amostra mostrou
+          predomínio de prestador de serviço de TI.</p>
         </div>
         __PAINEL_CTX__
         __PROCEDENCIA__

@@ -27,13 +27,24 @@ t_en = "read_csv('energia_biomassa_biogas_enriquecido.csv', header=true, all_var
 # e somam dezenas de milhares de estabelecimentos; ver ampliacao_numeros.py.
 t_amp = "read_csv('empresas_sp_ampliacao_enriquecido.csv', header=true, all_varchar=true)"
 
+# O CSV da ampliação é a extração de 21/11/2026 e continua trazendo CNAEs que
+# saíram do recorte DEPOIS dela: reparação de bicicletas em 26/11 e a divisão 95
+# inteira (reparação de objetos pessoais e domésticos) em 29/11/2026. Quem manda
+# no recorte é cnaes_circulares.TODOS, nunca o CSV — sem este filtro a tabela de
+# categoria imprimia 58.647 em Reuso enquanto o app publicado mostrava 14.211.
+# É o mesmo defeito que ampliacao_numeros.py apanhou em si mesmo em 29/11/2026.
+from cnaes_circulares import TODOS as _CNAES_TODOS
+
+_AMP_NO_MAPA = ("latitude != '' AND cnae_principal IN ("
+                + ', '.join(f"'{_c}'" for _c in sorted(_CNAES_TODOS)) + ')')
+
 total_residuos = con.sql(f"SELECT count(*) FROM {t_res} WHERE latitude != ''").fetchone()[0]
 total_energia = con.sql(f"SELECT count(*) FROM {t_en}").fetchone()[0]
 total_geral = total_residuos + total_energia
 
 # A tabela de CATEGORIA CIRCULAR inclui a ampliação desde 27/11/2026; sem um
 # denominador próprio, as sete linhas somariam muito mais de 100%.
-total_ampliacao = con.sql(f"SELECT count(*) FROM {t_amp} WHERE latitude != ''").fetchone()[0]
+total_ampliacao = con.sql(f"SELECT count(*) FROM {t_amp} WHERE {_AMP_NO_MAPA}").fetchone()[0]
 total_circular = total_geral + total_ampliacao
 
 por_ra = con.sql(f"""
@@ -108,7 +119,7 @@ por_categoria = con.sql(f"""
         UNION ALL
         SELECT categoria_circular FROM {t_en}
         UNION ALL
-        SELECT categoria_circular FROM {t_amp} WHERE latitude != ''
+        SELECT categoria_circular FROM {t_amp} WHERE {_AMP_NO_MAPA}
     )
     SELECT categoria_circular, count(*) n FROM u GROUP BY 1 ORDER BY 2 DESC
 """).fetchall()
@@ -183,7 +194,7 @@ def SP_(h=8): story.append(Spacer(1, h))
 
 P('Análise Estratégica', titulo)
 P('Mapa de Economia Circular — Estado de SP', sub)
-P('Itens 10 e 11 do Escopo de Construção · Revolução Circular, Geração 2027 (GD 1) · emitido em 06/07/2026, revisado em 28/11/2026', sub)
+P('Itens 10 e 11 do Escopo de Construção · Revolução Circular, Geração 2027 (GD 1) · emitido em 06/07/2026, revisado em 29/11/2026', sub)
 SP_(4)
 story.append(HRFlowable(width='100%', thickness=2, color=VERDE_MED, spaceAfter=10))
 
@@ -284,16 +295,63 @@ P(f'<b>Em vermelho</b>: as 3 regiões com menor densidade de iniciativas por mun
   f'{por_ra_norm[0][0]}, a menos densa do estado.')
 
 P('Lacunas na cadeia circular', h1)
-P('Classificando as iniciativas nas 6 categorias circulares previstas pela ISO 59000 (item 4 '
-  'do escopo) — mais "Tratamento/disposição", que não é uma delas e é mantido à parte por ser '
-  'gestão linear de resíduos, conforme as limitações —, surge um desequilíbrio estrutural '
-  'importante:')
-dados_cat = [[Paragraph('Categoria circular', cel_b), Paragraph('Iniciativas', cel_b), Paragraph('%', cel_b)]]
+
 # Por tamanho. A ordem fixa anterior empurrava Reuso, Remanufatura e Logística
 # reversa para o fim, pintadas de vermelho como "as 3 zeradas" — o que deixou de
 # ser verdade com a ampliação de 21/11/2026.
-categorias_todas = [c for c, _ in sorted(dict(por_categoria).items(), key=lambda kv: -kv[1]) if c]
 por_categoria_dict = dict(por_categoria)
+categorias_todas = [c for c, _ in sorted(por_categoria_dict.items(), key=lambda kv: -kv[1]) if c]
+
+# A LEITURA da tabela também é apurada, não escrita. Até 29/11/2026 Reuso tinha
+# 58.647 pontos, dominava a tabela com folga, e o parágrafo que a introduzia
+# anunciava "um desequilíbrio estrutural importante". O corte da divisão 95
+# encolheu a camada, o topo virou empate — e a frase passou a afirmar o
+# contrário do que a tabela logo abaixo mostra. Quem lidera, por quanto, quem
+# vem em seguida e o que fica na cauda sai daqui, da própria contagem: assim o
+# próximo ajuste de recorte reescreve a leitura junto com os números.
+_LINEAR = 'Tratamento/disposição'  # gestão linear; não é uma das seis da ISO
+_cat_iso = [c for c in categorias_todas if c != _LINEAR]
+
+
+def _pct_cat(cat):
+    return num(100 * por_categoria_dict.get(cat, 0) / total_circular)
+
+
+def _lista(itens):
+    """'a, b e c' — a vírgula antes do "e" não existe em português."""
+    return itens[0] if len(itens) == 1 else ', '.join(itens[:-1]) + ' e ' + itens[-1]
+
+
+_CAT1, _CAT2, _CAT3 = _cat_iso[0], _cat_iso[1], _cat_iso[2]
+_PCT_TOPO2 = num(100 * (por_categoria_dict[_CAT1] + por_categoria_dict[_CAT2]) / total_circular)
+# O empate é condição medida, não figura de linguagem: se o topo se abrir outra
+# vez, a frase troca de forma em vez de mentir.
+_EMPATADAS = 100 * (por_categoria_dict[_CAT1] - por_categoria_dict[_CAT2]) / total_circular < 5
+_TOPO_TXT = (
+    f'<b>{_CAT1} ({_pct_cat(_CAT1)}%) e {_CAT2} ({_pct_cat(_CAT2)}%) estão praticamente '
+    f'empatadas</b>, separadas por '
+    f'{AMP.milhar(por_categoria_dict[_CAT1] - por_categoria_dict[_CAT2])} iniciativas'
+    if _EMPATADAS else
+    f'<b>{_CAT1} lidera, com {_pct_cat(_CAT1)}%</b> contra {_pct_cat(_CAT2)}% de {_CAT2}')
+# A cauda é descrita pelo que a contagem deixa no fim, nunca por nomes fixos: a
+# glosa logo abaixo ("reindustrializam... ciclo biológico") vale para a cauda de
+# hoje — Remanufatura, Valorização energética e Bioeconomia — e precisa ser
+# reconferida se a ordem das categorias mudar.
+_CAUDA = _cat_iso[3:]
+_CAUDA_TXT = _lista([f'{c} com {_pct_cat(c)}%' for c in _CAUDA])
+_PCT_CAUDA = num(100 * sum(por_categoria_dict[c] for c in _CAUDA) / total_circular)
+_SEIS_TXT = ('as seis aparecem com contagem própria' if len(_cat_iso) == 6
+             else f'{len(_cat_iso)} das seis aparecem com contagem própria')
+
+P('Classificando as iniciativas nas 6 categorias circulares previstas pela ISO 59000 (item 4 '
+  'do escopo) — mais "Tratamento/disposição", que não é uma delas e é mantido à parte por ser '
+  f'gestão linear de resíduos, conforme as limitações —, {_SEIS_TXT}. {_TOPO_TXT}, e juntas '
+  f'respondem por {_PCT_TOPO2}% de tudo que está mapeado; {_CAT3} vem em seguida, com '
+  f'{_pct_cat(_CAT3)}%. Não há, portanto, uma categoria dominante: o que a tabela mostra é uma '
+  f'cauda fina — {_CAUDA_TXT} somam {_PCT_CAUDA}% do total. As etapas que reindustrializam o '
+  'material ou o devolvem ao ciclo biológico aparecem em escala muito menor do que as que o '
+  'recolhem e o revendem, e é aí que está a lacuna de cadeia:')
+dados_cat = [[Paragraph('Categoria circular', cel_b), Paragraph('Iniciativas', cel_b), Paragraph('%', cel_b)]]
 for cat in categorias_todas:
     n = por_categoria_dict.get(cat, 0)
     pct = num(100*n/total_circular) + '%' if n else '—'
@@ -308,9 +366,27 @@ tbl_cat.setStyle(TableStyle([
 ]))
 story.append(tbl_cat)
 SP_(6)
+# Os dois números da MESMA camada de reuso apareciam a quatro parágrafos de
+# distância sem explicação: a tabela acima conta ponto no mapa (só o que tem
+# coordenada) e os parágrafos abaixo contam estabelecimento na base. Ambos
+# certos, medidas diferentes — dizer isso uma vez evita que o leitor leia
+# divergência onde há duas contagens. A diferença entre eles é apurada, não
+# escrita; no dia em que a geocodificação fechar, ela vira zero sozinha.
+P(f'Duas contagens, ditas de uma vez: a tabela acima conta <b>ponto no mapa</b> — o '
+  f'estabelecimento que tem coordenada e por isso aparece desenhado —, '
+  f'{AMP.milhar(AMP.MAPEADO_REUSO)} em Reuso; os parágrafos abaixo contam '
+  f'<b>estabelecimento na base</b>, com ou sem coordenada, {AMP.milhar(AMP.REUSO)} em Reuso. '
+  f'A diferença são os {AMP.milhar(AMP.REUSO - AMP.MAPEADO_REUSO)} endereços que a '
+  f'geocodificação não localizou.')
 P(AMP.paragrafo_correcao())
 P(AMP.paragrafo_resultado())
 P(AMP.paragrafo_criterio())
+# O corte da divisão 95 em 29/11/2026 encolheu a camada de reuso de 58.647 para
+# 14.211 pontos, e um documento de leitura estratégica não pode mostrar a camada
+# menor sem dizer o que saiu e o que isso custou. A história vem inteira de
+# AMP.paragrafo_corte_reparo() — reescrevê-la aqui era garantir que as versões
+# divergissem na terceira revisão, que é exatamente o erro que o módulo evita.
+P(AMP.paragrafo_corte_reparo())
 P('A lacuna que de fato permanece é outra, e mais estreita: o CNAE identifica a <b>atividade '
   'econômica da empresa</b>, não a <b>iniciativa ou o programa</b>. Um consórcio intermunicipal de '
   'resíduos, um programa de logística reversa de uma fabricante ou um projeto de extensão '
@@ -331,11 +407,30 @@ P(f'— A <b>Região Metropolitana (Grande SP) concentra {PCT_GSP}% de toda a ba
   f'do estado — {RSU_GSP} das {RSU_TOTAL} t/dia medidas pela CETESB, {PCT_RSU_GSP}% do total — e '
   f'também a de maior geração por habitante ({RSU_PC_GSP} kg/hab.dia). Qual é a fatia de '
   'eletroeletrônicos e de embalagens nesse volume, nenhuma das fontes abertas usadas aqui mede.', item)
-P('— <b>Reuso é hoje a maior categoria do mapa</b>, e quase não se parece com infraestrutura '
-  'de resíduo: são oficinas de conserto e comércio de usados, micro e privadas, espalhadas por '
-  '602 municípios. Até 21/11/2026 as três categorias apareciam zeradas aqui, por limite do '
-  'recorte de CNAEs e não da fonte. A lacuna que resta não é de contagem, é de fluxo: quanto '
-  'material cada uma movimenta nenhuma base pública mede.', item)
+# Perfil e posição da camada de reuso, apurados — não escritos. Este marcador
+# dizia, até 29/11/2026, "Reuso é hoje a maior categoria do mapa ... oficinas de
+# conserto e comércio de usados, micro e privadas, espalhadas por 602 municípios"
+# e as quatro afirmações morreram juntas com o corte da divisão 95: não há mais
+# oficina na camada, Reciclagem voltou à frente no ranking, e o recorte de
+# municípios e o perfil de porte eram da camada antiga. Reapurar aqui é o que
+# impede a frase de envelhecer de novo no próximo corte.
+_reuso_n, _reuso_mun, _reuso_micro = con.sql(f"""
+    SELECT count(*), count(DISTINCT municipio),
+           count(*) FILTER (WHERE porte = 'Microempresa')
+    FROM {t_amp} WHERE {_AMP_NO_MAPA} AND categoria_circular = 'Reuso'
+""").fetchone()
+PCT_REUSO_MICRO = num(100 * _reuso_micro / _reuso_n)
+_pos_reuso = categorias_todas.index('Reuso') + 1
+_POS_REUSO = {1: 'a maior', 2: 'a segunda maior', 3: 'a terceira maior'}.get(
+    _pos_reuso, f'a {_pos_reuso}ª maior')
+_ATRAS_DE = '' if _pos_reuso == 1 else f', atrás de {categorias_todas[0]}'
+P(f'— <b>Reuso é {_POS_REUSO} categoria do mapa</b> ({AMP.milhar(_reuso_n)} pontos com '
+  f'coordenada{_ATRAS_DE}), e quase não se parece com infraestrutura de resíduo: é comércio de usados e '
+  f'de peças recuperadas — ferro-velho, brechó, desmanche —, {PCT_REUSO_MICRO}% microempresas, '
+  f'em {_reuso_mun} municípios. Até 21/11/2026 as três categorias apareciam zeradas aqui, por '
+  f'limite do recorte de CNAEs e não da fonte; desde 29/11/2026 a camada é só a ponta de '
+  f'revenda, porque a reparação saiu por escopo. A lacuna que resta não é de contagem, é de '
+  f'fluxo: quanto material cada uma movimenta nenhuma base pública mede.', item)
 P('— <b>O vazio está dentro das regiões, não entre elas.</b> Todas as 16 Regiões Administrativas '
   'têm ao menos três dos quatro serviços da cadeia em algum ponto do território, o que faria o '
   f'estado parecer resolvido. Mas só {DIST[4]} dos {N_MUN} municípios têm a cadeia completa e '

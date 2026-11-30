@@ -36,17 +36,36 @@ N_CNAES = len(_CNAES_TODOS)
 BASE = 'empresas_sp_ampliacao_20260914.csv'
 ENRIQUECIDO = 'empresas_sp_ampliacao_enriquecido.csv'
 
-# Os três setores da PNRS (Lei 12.305/2010) que o recorte de 10 CNAEs deixava de
-# fora e que a ampliação traz de volta.
-SETORES_PNRS_RECUPERADOS = ('pneus', 'eletroeletrônicos', 'baterias')
+# Os setores da PNRS (Lei 12.305/2010) que o recorte de 10 CNAEs deixava de fora
+# e que a ampliação traz de volta.
+#
+# ERA ('pneus', 'eletroeletrônicos', 'baterias'). Eletroeletrônicos saiu em
+# 29/11/2026: os dois CNAEs que sustentavam esse setor (9512-6/00 e 9521-5/00)
+# eram reparação, e a divisão 95 saiu do recorte por decisão de escopo. Mantê-lo
+# na lista faria os quatro documentos afirmarem uma cobertura que o mapa não tem.
+SETORES_PNRS_RECUPERADOS = ('pneus', 'baterias')
 
 
 def _conta(arquivo, campo='categoria_iso', filtro=None):
+    """Conta por categoria, SEMPRE dentro do recorte vigente de CNAEs.
+
+    O filtro por `_CNAES_TODOS` é obrigatório e foi acrescentado em 29/11/2026,
+    depois de um defeito real: este módulo importava `TODOS` e o usava apenas
+    para `len()`, enquanto a contagem lia o CSV inteiro. O CSV é a extração de
+    21/11/2026 e continua trazendo os CNAEs que saíram do recorte depois dele
+    (reparação de bicicletas em 26/11, a divisão 95 inteira em 29/11). Resultado:
+    os documentos imprimiam 58.684 de reuso enquanto o app mostrava 14.211 — a
+    divergência exata que este módulo existe para impedir.
+
+    Quem manda no recorte é cnaes_circulares.TODOS; o CSV é só o estoque.
+    """
     if not os.path.exists(arquivo):
         return {}
     out = {}
     with open(arquivo, encoding='utf-8') as f:
         for r in csv.DictReader(f):
+            if (r.get('cnae_principal') or '') not in _CNAES_TODOS:
+                continue
             if filtro and not filtro(r):
                 continue
             k = r.get(campo) or ''
@@ -97,10 +116,10 @@ def paragrafo_resultado():
     return (
         f'Ampliada a lista para {N_CNAES} CNAEs, as três categorias somam '
         f'<b>{milhar(TOTAL)} estabelecimentos</b> em São Paulo: '
-        f'{milhar(REUSO)} de reuso e reparo, {milhar(LOGISTICA_REVERSA)} de logística '
-        f'reversa e {milhar(REMANUFATURA)} de remanufatura. Entram no mapa também três '
+        f'{milhar(REUSO)} de reuso, {milhar(LOGISTICA_REVERSA)} de logística '
+        f'reversa e {milhar(REMANUFATURA)} de remanufatura. Entram no mapa também '
         f'setores que a PNRS nomeia explicitamente e que o recorte antigo não alcançava: '
-        f'pneus, eletroeletrônicos e baterias.'
+        f'{" e ".join(SETORES_PNRS_RECUPERADOS)}.'
     )
 
 
@@ -108,11 +127,37 @@ def paragrafo_criterio():
     return (
         f'Logística reversa e remanufatura entram no mapa principal, como camadas da '
         f'cadeia: a primeira é o elo que faz o material voltar à indústria, a segunda é o '
-        f'destino industrial dele. Reuso e reparo ficam em tema próprio, desligado por '
-        f'padrão — são {milhar(REUSO)} estabelecimentos, quatro vezes a base de resíduos '
-        f'inteira, e tratam do produto em uso, não do resíduo. Nenhum dos dois grupos '
-        f'entra no índice de maturidade, que mede especificamente a infraestrutura de '
-        f'resíduo sólido.'
+        f'destino industrial dele. Reuso fica em tema próprio, desligado por '
+        f'padrão — são {milhar(REUSO)} estabelecimentos de comércio de usados e de peças '
+        f'recuperadas, e tratam do produto que volta a circular, não do resíduo. Nenhum '
+        f'dos dois grupos entra no índice de maturidade, que mede especificamente a '
+        f'infraestrutura de resíduo sólido.'
+    )
+
+
+def paragrafo_corte_reparo():
+    """O corte da divisão 95, em 29/11/2026. Fonte única para os quatro documentos.
+
+    Os números aqui são do estado ANTERIOR da camada e por isso são literais: eles
+    descrevem um recorte que não existe mais e que, portanto, não se pode recontar
+    a partir do recorte vigente. Ficam auditáveis em cnaes_circulares.REPARO_FORA.
+    """
+    return (
+        f'A camada de reuso teve {milhar(58647)} pontos até 29/11/2026, porque incluía '
+        f'a divisão 95 do CNAE — reparação de objetos pessoais e domésticos: oficinas de '
+        f'conserto de calçados, relógios, jóias, móveis, eletroeletrônicos e '
+        f'equipamentos de comunicação. Eram {milhar(44436)} estabelecimentos, 75,8% da '
+        f'camada. <b>Saíram por decisão de escopo.</b> O documento de escopo foi medido '
+        f'palavra por palavra: "reuso" aparece cinco vezes, inclusive na lista de '
+        f'categorias sugeridas e no pedido de "% por tipo"; reparo, reparação, conserto, '
+        f'manutenção, oficina e usado não aparecem nenhuma vez. Tecnicamente a inclusão '
+        f'se sustentava — reparar é R4 no esquema dos 9R —, então a exclusão é de '
+        f'escopo, não de dado, e é reversível em duas linhas de código. O que ficou é a '
+        f'outra ponta da estratégia Reuso: {milhar(REUSO)} estabelecimentos que '
+        f'recolocam o produto em circulação. Custo registrado do corte: '
+        f'{milhar(29554)} dos {milhar(44436)} eram o setor Eletroeletrônicos da PNRS, '
+        f'que deixa de ter CNAE próprio no mapa; a categoria Logística reversa não foi '
+        f'afetada, porque tem códigos próprios de atacado de sucata.'
     )
 
 

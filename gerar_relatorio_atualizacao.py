@@ -31,6 +31,10 @@ from shapely.geometry import Point, shape
 import endereco_limpo
 
 import ampliacao_numeros as AMP
+# Alias CADNUM porque neste arquivo o nome CAD já era usado pela leitura solta do
+# cadastro — leitura que saiu em 30/11/2026, justamente por ser do universo errado.
+import cadastro_numeros as CADNUM
+from cnaes_circulares import TODOS as CNAES_VIGENTES
 from enriquece import chave as chave_municipio
 from dados_app import CAMADAS, CICLOS, REUSO_GRUPOS
 from icones import ICONES
@@ -67,9 +71,34 @@ def pct(parte, todo, casas=1):
     return f'{100 * parte / todo:.{casas}f}'.replace('.', ',')
 
 
+def grupos(n):
+    """Quantos baldes a camada de reuso tem, em português legível.
+
+    Existe desde 29/11/2026: a camada passou de cinco grupos para um só, e o
+    texto dizia "Cinco grupos" à mão em dois lugares. O número vem de
+    len(REUSO_GRUPOS); esta função só escolhe a forma da palavra, para o PDF não
+    sair com "1 grupo" nem com uma contagem digitada que envelhece sozinha.
+    """
+    return 'um grupo' if n == 1 else f'{milhar(n)} grupos'
+
+
 # ============================================================ medições
 RES = [r for r in csv.DictReader(open('empresas_sp_circular_enriquecido.csv', encoding='utf-8'))]
-AMPL = [r for r in csv.DictReader(open('empresas_sp_ampliacao_enriquecido.csv', encoding='utf-8'))]
+
+# O CSV da ampliação é a extração de 21/11/2026 e continua trazendo CNAEs que
+# saíram do recorte DEPOIS dela — reparação de bicicletas em 26/11/2026 e a
+# divisão 95 inteira (reparação de objetos pessoais e domésticos) em 29/11/2026.
+# Quem manda no recorte é cnaes_circulares.TODOS, e o filtro é na carga, do mesmo
+# jeito que o app faz. Sem ele este relatório contaria 82.579 pontos onde o mapa
+# publicado mostra 38.143 — e divergência entre documento e app é exatamente o
+# erro que este projeto já cometeu e paga para não repetir.
+#
+# AMPL_COLETA guarda a lista como ela estava quando a coleta de coordenadas rodou
+# (26 e 27/11/2026). Serve só para medir o CUSTO daquela coleta, que é fato
+# passado; tudo que descreve o mapa de hoje usa AMPL.
+AMPL_COLETA = [r for r in csv.DictReader(
+    open('empresas_sp_ampliacao_enriquecido.csv', encoding='utf-8'))]
+AMPL = [r for r in AMPL_COLETA if r['cnae_principal'] in CNAES_VIGENTES]
 RES_MAPA = [r for r in RES if r['latitude']]
 AMP_MAPA = [r for r in AMPL if r['latitude']]
 TODOS = RES_MAPA + AMP_MAPA
@@ -77,6 +106,13 @@ TODOS = RES_MAPA + AMP_MAPA
 TIPO = collections.Counter(r['tipo_organizacao'] for r in TODOS)
 PORTE = collections.Counter(r['porte'] for r in TODOS)
 N_TODOS = len(TODOS)
+
+# Estes dois eram literais na prosa ("79%" de nome fantasia vazio e "356"
+# cooperativas) medidos sobre o mapa anterior, de 82.579 pontos. Com o corte da
+# divisão 95 em 29/11/2026 viraram outros números — pequena a diferença, mas é
+# exatamente o tipo de número que envelhece calado. Medidos aqui, em 29/11/2026.
+FANTASIA_VAZIA = sum(1 for r in TODOS if not (r['nome_fantasia'] or '').strip())
+COOP_EMPRESAS = len({r['cnpj_basico'] for r in TODOS if r['tipo_organizacao'] == 'Cooperativa'})
 
 # empilhamento de coordenadas — a ressalva aberta
 def coords(linhas):
@@ -129,6 +165,12 @@ COORD_AMP_ANTES, PILHA_AMP_ANTES, N_AMP_ANTES = coords_antes(AMP_MAPA)
 # quanto a coleta achou, por nível (endereço completo x só o logradouro)
 _PRINC = [r for r in AMPL if r['camada'] in ('logistica_reversa', 'remanufatura')]
 _REUSO = [r for r in AMPL if r['camada'] == 'reuso']
+# A camada de reuso COMO ESTAVA na coleta de 26 e 27/11/2026, antes do corte da
+# divisão 95 em 29/11/2026. O volume que decidiu o nível de precisão é o dela, não
+# o da camada de hoje: dizer que a escolha foi feita diante de 14 mil endereços
+# falsearia a razão da escolha, que foi o volume.
+_REUSO_COLETA = [r for r in AMPL_COLETA if r['camada'] == 'reuso']
+REUSO_ANTES_MAPA = sum(1 for r in _REUSO_COLETA if r['latitude'])
 PRINC_ACHADO = sum(1 for r in _PRINC if (r['geocode_status'] or '').startswith('endereco'))
 REUSO_ACHADO = sum(1 for r in _REUSO if (r['geocode_status'] or '').startswith('logradouro'))
 
@@ -138,9 +180,13 @@ REUSO_ACHADO = sum(1 for r in _REUSO if (r['geocode_status'] or '').startswith('
 # chave crua, e o PDF publicava um volume que o coletor já não produzia.
 ENDERECOS_COMPLETOS = len({'|'.join([r['cep'], endereco_limpo.logradouro(r['logradouro']),
                                      r['numero'], r['bairro'], r['municipio']])
-                           for r in _REUSO})
+                           for r in _REUSO_COLETA})
 LOGRADOUROS = len({'|'.join([r['tipo_logradouro'], endereco_limpo.logradouro(r['logradouro']),
-                             r['municipio']]) for r in _REUSO})
+                             r['municipio']]) for r in _REUSO_COLETA})
+# A economia de tempo era literal "cerca de dez horas" e não fechava com a conta:
+# a política do Nominatim é uma consulta por segundo, então a diferença de
+# consultas em horas é o que ela é. Calculado em 29/11/2026.
+HORAS_ECONOMIA = round((ENDERECOS_COMPLETOS - LOGRADOUROS) / 3600)
 
 # a Praça da Sé é o retrato do problema: o CEP de toda a capital caía nela
 SE = ('-23.547500', '-46.636110')
@@ -185,12 +231,35 @@ IND = [r for r in csv.DictReader(open('industria_municipios.csv', encoding='utf-
 IND_PO = sum(int(r['pessoal_ocupado']) for r in IND if r['pessoal_ocupado'])
 IND_SIGILO = sum(1 for r in IND if r['sigilo'] == 'sim')
 
-CAD = list(csv.DictReader(open('cadastro_empresas_20260914.csv', encoding='utf-8')))
+# A leitura solta de cadastro_empresas_20260914.csv saiu daqui em 30/11/2026. Ela
+# só servia de denominador ("1 resultado em len(CAD)", "17.285 das len(CAD)
+# empresas"), e len(CAD) era 83.338: a EXTRAÇÃO inteira, com a divisão 95 de
+# reparo ainda dentro, não a base do mapa, que tem 37.356 empresas. Quem apura o
+# perfil cadastral do recorte vigente é cadastro_numeros (CADNUM).
 MUN_RES = len({r['municipio'] for r in RES_MAPA})
 MUN_AMP = len({r['municipio'] for r in AMP_MAPA})
-# a frase fala do TEMA reuso e reparo, não da ampliação inteira: contar reuso +
-# logística reversa + remanufatura dava 606 onde o tema alcança 602
+# a frase fala do TEMA Reuso, não da ampliação inteira: contar reuso + logística
+# reversa + remanufatura junto mistura dois temas do mapa.
+#
+# RECALCULADO em 29/11/2026: eram 602 municípios quando a camada tinha a divisão
+# 95. Sem o reparo, o alcance caiu — e caiu para BAIXO do alcance da cadeia de
+# resíduo, o que inverteu a comparação que o documento fazia. Ver a caixa em
+# "Como o mapa está hoje".
 MUN_REUSO = len({r['municipio'] for r in AMP_MAPA if r['camada'] == 'reuso'})
+
+# ---- concentração do reuso, para o parágrafo de efeito colateral da coleta
+# O texto citava Limeira (20% do reparo de jóias) e Franca (reparo de calçados).
+# Os dois eram CNAEs da divisão 95 e saíram da camada em 29/11/2026: o achado
+# saiu com eles. Reapurado sobre o que ficou — o comércio de usados acompanha a
+# população de perto, e é isso que o parágrafo passou a dizer.
+_POP = {chave_municipio(r['municipio']): int(r['populacao'])
+        for r in csv.DictReader(open('contexto_municipios.csv', encoding='utf-8'))
+        if r['populacao']}
+_POP_TOTAL = sum(_POP.values())
+_REUSO_MAPA = [r for r in AMP_MAPA if r['camada'] == 'reuso']
+_CAPITAL = chave_municipio('São Paulo')
+CAPITAL_REUSO = sum(1 for r in _REUSO_MAPA if chave_municipio(r['municipio']) == _CAPITAL)
+CAPITAL_POP = _POP[_CAPITAL]
 
 # ============================================================ estilos
 ss = getSampleStyleSheet()
@@ -278,10 +347,15 @@ P('A primeira entrega afirmava, no relatório e no próprio mapa, que três das 
 P('<b>A afirmação estava errada.</b> Conferida contra a tabela oficial de CNAEs, as três têm '
   'código próprio. O que havia era um recorte de dez códigos que cobria apenas a cadeia de '
   'resíduo sólido — uma das seis categorias. A ausência era do recorte, não da fonte.', alerta)
+# Os setores da PNRS vêm de AMP.SETORES_PNRS_RECUPERADOS, não de uma lista à mão:
+# eletroeletrônicos saiu em 29/11/2026 com a divisão 95 (os dois CNAEs que
+# carregavam o rótulo eram reparação), e uma lista literal aqui continuaria
+# prometendo uma cobertura que o mapa não tem.
+_SETORES = AMP.SETORES_PNRS_RECUPERADOS
 P(f'Ampliada a lista para {AMP.N_CNAES} CNAEs, as três categorias somam <b>{milhar(AMP.TOTAL)} '
-  f'estabelecimentos</b> no estado. Entraram também três setores que a Política Nacional de '
-  f'Resíduos Sólidos nomeia explicitamente e que o recorte antigo não alcançava: <b>pneus</b>, '
-  f'<b>eletroeletrônicos</b> e <b>baterias</b>.')
+  f'estabelecimentos</b> no estado. Entraram também setores que a Política Nacional de '
+  f'Resíduos Sólidos nomeia explicitamente e que o recorte antigo não alcançava: '
+  f'{" e ".join(f"<b>{s}</b>" for s in _SETORES)}.')
 
 story.append(PageBreak())
 
@@ -341,15 +415,20 @@ tabela([
      Paragraph('Camada do tema <b>Tratamento de resíduos</b> — é o elo que faz o material voltar à indústria', cel)],
     [Paragraph('Remanufatura', cel), Paragraph(milhar(AMP.REMANUFATURA), cel),
      Paragraph('Camada do tema <b>Tratamento de resíduos</b> — pneus, baterias e motores recondicionados', cel)],
-    [Paragraph('Reuso e reparo', cel), Paragraph(milhar(AMP.REUSO), cel),
-     Paragraph('Tema próprio <b>Reuso e reparo</b>, desligado por padrão — quatro vezes a base de resíduos inteira', cel)],
+    [Paragraph('Reuso', cel), Paragraph(milhar(AMP.REUSO), cel),
+     Paragraph(f'Tema próprio <b>Reuso</b>, desligado por padrão — {grupos(len(REUSO_GRUPOS))}: '
+               f'comércio de usados e de peças recuperadas', cel)],
 ], [3.6 * cm, 3.8 * cm, LARGURA_UTIL - 7.4 * cm])
 P('Nenhum dos dois grupos entra no índice de maturidade, que mede especificamente a '
-  'infraestrutura de resíduo sólido — reparo de objeto doméstico é economia circular, mas não '
+  'infraestrutura de resíduo sólido — revender um produto usado é economia circular, mas não '
   'é coleta nem reciclagem.')
-P('<b>Reparação de bicicletas saiu do recorte em 26/11/2026</b>, por decisão de escopo: eram '
-  '1.728 estabelecimentos em 351 municípios. A inclusão se sustentava tecnicamente, então a '
-  'decisão ficou registrada no código junto com o caminho de volta, caso se queira revê-la.')
+# O corte da divisão 95 é contado por AMP.paragrafo_corte_reparo(), que é a fonte
+# única dos quatro documentos. Antes havia aqui um parágrafo só sobre a reparação
+# de bicicletas (saída em 26/11/2026), com os números digitados à mão; o corte de
+# 29/11/2026 engloba aquele caso, porque tirou o reparo inteiro da camada.
+P(AMP.paragrafo_corte_reparo())
+P('A reparação de bicicletas já havia saído em 26/11/2026, pela mesma razão. Em todos os casos '
+  'a decisão ficou registrada no código junto com o caminho de volta, caso se queira revê-la.')
 P(f'Um CNAE ficou de fora por decisão explícita: o <b>{AMP.EXCLUIDO_CNAE}</b> (reparação de '
   f'computadores), com {milhar(AMP.EXCLUIDO_N)} estabelecimentos. Na amostra com nome fantasia '
   f'preenchido, apenas {str(AMP.EXCLUIDO_PCT_REPARO).replace(".", ",")}% mencionam conserto, '
@@ -372,18 +451,19 @@ P(f'<b>A economia circular formal de São Paulo é micro e privada.</b> Não é 
   f'{milhar(TIPO.get("Cooperativa", 0))}, forma jurídica da maioria das organizações de '
   f'catadores — mas são {pct(TIPO.get("Cooperativa", 0), N_TODOS)}% do universo formal. '
   f'A tabela conta <b>estabelecimentos no mapa</b>; contadas como empresas, as cooperativas são '
-  f'356, porque algumas têm mais de uma unidade. É a mesma diferença que separa os números '
+  f'{COOP_EMPRESAS}, porque algumas têm mais de uma unidade. É a mesma diferença que separa os números '
   f'deste quadro dos do README e do documento técnico, que contam empresas. '
   f'{pct(PORTE.get("Microempresa", 0), N_TODOS, 0)}% são microempresas.', caixa)
-P('<b>Academia não aparece, e isso é limitação de fonte, não achado.</b> A natureza jurídica '
-  'não tem código para universidade: a USP é autarquia estadual, a Unesp e a Unicamp são '
-  'fundações públicas, os mesmos códigos de qualquer órgão. Buscar pela razão social encontra '
-  f'1 resultado em {milhar(len(CAD))}, e esse é falso positivo. O motivo é simples: universidade '
-  'não se cadastra com CNAE de resíduo nem de reparo. Mapeá-la exige outra fonte, como o '
-  'Diretório de Grupos de Pesquisa do CNPq.')
-P('A razão social resolve de passagem o maior buraco do popup: o nome fantasia está vazio em '
-  '79% dos estabelecimentos, e esses pontos abriam sem identificação nenhuma. A razão social '
-  'está preenchida em 100% da base.')
+# A explicação da ausência de academia vem pronta de CADNUM, fonte única dos
+# quatro documentos. O texto anterior dizia "1 resultado em 83.338, e esse é falso
+# positivo": o achado era um CNAE 9529105 (reparação de bicicletas), que saiu no
+# corte, e o denominador era a extração inteira. No recorte vigente a busca não
+# encontra nada — o que reforça a conclusão em vez de enfraquecê-la.
+P('<b>Academia não aparece, e isso é limitação de fonte, não achado.</b> '
+  + CADNUM.paragrafo_academia())
+P(f'A razão social resolve de passagem o maior buraco do popup: o nome fantasia está vazio em '
+  f'{pct(FANTASIA_VAZIA, N_TODOS, 0)}% dos estabelecimentos, e esses pontos abriam sem '
+  f'identificação nenhuma. A razão social está preenchida em 100% da base.')
 
 P('4. Polos industriais e densidade (item 9 do escopo)', h2)
 P(f'O tema Contexto ganhou duas camadas. <b>Polos industriais</b> traz o pessoal ocupado na '
@@ -400,24 +480,32 @@ P('<b>Densidade populacional</b> é calculada da própria malha do IBGE, sem dep
 
 P('5. Pictogramas por tipo de atividade', h2)
 P(f'Cada ponto do mapa agora abre com um pictograma do que a iniciativa faz — caminhão para '
-  f'coleta, funil para triagem, meia-volta para logística reversa, poltrona para reparo de '
-  f'mobiliário. São <b>um ícone para cada tipo de atividade</b> do mapa, na mesma '
+  f'coleta, funil para triagem, meia-volta para logística reversa, etiqueta para comércio de '
+  f'usados. São <b>um ícone para cada tipo de atividade</b> do mapa, na mesma '
   f'cor que a categoria tem na legenda, e aparecem na legenda, no popup e no próprio mapa a '
   f'partir do zoom de bairro.')
+# O domínio do contador vem apurado de CADNUM.paragrafo_email_contador(). Era
+# "aparece em 553 empresas", contado sobre a extração inteira; no recorte vigente
+# são 219 estabelecimentos.
+# o percentual "0,4% do mapa" saiu daqui em 29/11/2026: era 300 sobre os 82.579
+# pontos de então, e o corte da divisão 95 mudou o denominador. A contagem de
+# pontos com logo é de uma medição fechada e continua valendo.
 P('A alternativa — exibir o <b>logo real</b> de cada empresa — foi medida e descartada. A base '
-  'não tem site nem logo, e a única ponte seria o domínio do e-mail. Mas o e-mail do '
-  'microempreendedor quase nunca é dele: é do contador. Um único domínio de contabilidade '
-  'aparece em 553 empresas. Depois de todos os filtros possíveis, o resultado seriam cerca de '
-  '300 pontos com logo — 0,4% do mapa — e um em cada três mostraria a empresa errada.')
+  'não tem site nem logo, e a única ponte seria o domínio do e-mail. '
+  + CADNUM.paragrafo_email_contador()
+  + ' Depois de todos os filtros possíveis, o resultado seriam cerca de '
+  '300 pontos com logo, uma fração do mapa, e um em cada três mostraria a empresa errada.')
 
 P('6. Privacidade: CPF removido', h2)
-P(f'O microempreendedor individual não tem nome empresarial: a Receita monta a razão social '
-  f'juntando o nome da pessoa ao seu CPF. Isso são <b>17.285 das {milhar(len(CAD))} empresas '
-  f'(20,7%)</b>. Como o mapa é público e os dados são versionados num repositório aberto, o CPF '
-  f'sairia nas duas pontas.')
-P('O CPF é removido na origem, antes de ser gravado em qualquer arquivo derivado, e o processo '
-  'aborta se algum escapar. Nada de valor analítico se perde: o estabelecimento continua '
-  'identificado pelo CNPJ, que é dado público de pessoa jurídica.')
+# Os dois números da limpeza de CPF vêm de CADNUM.paragrafo_cpf(). Eles são da
+# EXTRAÇÃO, não da base publicada: a limpeza roda na origem, antes de qualquer
+# recorte, e o arquivo bruto de EMPRESAS da Receita não fica versionado, então não
+# há como recontar sobre o recorte. O texto anterior trazia "17.285 das 83.338
+# (20,7%)" à mão e apresentava 83.338 como se fosse o tamanho da base; o parágrafo
+# pronto diz explicitamente de que universo cada número fala.
+P(CADNUM.paragrafo_cpf())
+P('O processo aborta se algum CPF escapar da limpeza, para que o erro não chegue calado a um '
+  'arquivo publicado.')
 
 
 story.append(PageBreak())
@@ -432,17 +520,24 @@ tabela([
      Paragraph('7 camadas combináveis da cadeia. Colorir por camada, categoria da ISO 59000, tipo de organização ou porte', cel)],
     [Paragraph('<b>3. Ciclo biológico</b>', cel),
      Paragraph('Compostagem, biogás e biomassa, com o círculo crescendo com a potência até 100 MW', cel)],
-    [Paragraph('<b>4. Reuso e reparo</b>', cel),
-     Paragraph(f'{milhar(AMP.MAPEADO_REUSO)} dos {milhar(AMP.REUSO)} oficinas e pontos de comércio '
-               f'de usados no mapa — os {AMP.REUSO - AMP.MAPEADO_REUSO} restantes não tiveram o '
-               f'endereço localizado. Cinco grupos, baixado sob demanda', cel)],
+    [Paragraph('<b>4. Reuso</b>', cel),
+     Paragraph(f'{milhar(AMP.MAPEADO_REUSO)} dos {milhar(AMP.REUSO)} pontos de comércio de usados '
+               f'e de peças recuperadas no mapa — os {AMP.REUSO - AMP.MAPEADO_REUSO} restantes não '
+               f'tiveram o endereço localizado. '
+               f'{grupos(len(REUSO_GRUPOS)).capitalize()}, baixado sob demanda', cel)],
     [Paragraph('<b>5. Contexto</b>', cel),
      Paragraph('População, densidade, IDHM, polos industriais, massa de resíduo, coleta seletiva, recuperação e cooperativas', cel)],
 ], [4.6 * cm, LARGURA_UTIL - 4.6 * cm])
 
-P(f'A cadeia de resíduo alcança <b>{MUN_RES} municípios</b>; reuso e reparo alcançam '
-  f'<b>{MUN_REUSO}</b> dos 645. O conserto está em quase todo o estado; a infraestrutura de '
-  f'resíduo, não. É um contraste que vale levar para a discussão de política pública.', caixa)
+# A comparação de alcance foi REAPURADA em 29/11/2026 e mudou de sentido. Com a
+# divisão 95 dentro, a camada chegava a 602 municípios contra os 571 da cadeia de
+# resíduo, e o texto concluía que "o conserto está em quase todo o estado". Sem o
+# reparo, o reuso alcança MENOS municípios que a cadeia de resíduo: a conclusão
+# anterior não sobrevive ao recorte, e esta é a que os números sustentam.
+P(f'A cadeia de resíduo alcança <b>{MUN_RES} municípios</b> dos 645; o reuso, '
+  f'<b>{MUN_REUSO}</b>. Nenhuma das duas cobre o estado, e a mais concentrada é a do reuso — '
+  f'o oposto do que a camada indicava enquanto incluía as oficinas de reparo. É um contraste '
+  f'que vale levar para a discussão de política pública.', caixa)
 
 P('Situação do escopo', h2)
 ESCOPO = [
@@ -503,11 +598,14 @@ P(f'A Praça da Sé saiu de {milhar(SE_ANTES)} para {milhar(SE_DEPOIS)} estabele
 P('<b>Dois níveis de precisão, porque o volume obrigou.</b> Logística reversa e remanufatura '
   f'dividem o mapa principal com os resíduos e foram consultadas pelo <b>endereço completo</b>: '
   f'{milhar(PRINC_ACHADO)} de {milhar(len(_PRINC))} localizadas '
-  f'({pct(PRINC_ACHADO, len(_PRINC))}%), praticamente o mesmo índice dos resíduos. O reuso tem '
-  f'{milhar(len(_REUSO))} estabelecimentos: por endereço seriam '
-  f'{milhar(ENDERECOS_COMPLETOS)} consultas, por rua são {milhar(LOGRADOUROS)} — cerca de dez '
-  f'horas a menos. Foi consultado por <b>logradouro</b>, a rua certa sem o número, o que localizou '
-  f'{milhar(REUSO_ACHADO)} deles ({pct(REUSO_ACHADO, len(_REUSO))}%). O popup avisa quando o '
+  f'({pct(PRINC_ACHADO, len(_PRINC))}%), praticamente o mesmo índice dos resíduos. O reuso foi '
+  f'consultado por <b>logradouro</b>, a rua certa sem o número, e a razão foi o volume de '
+  f'então: a camada tinha {milhar(REUSO_ANTES_MAPA)} pontos até 29/11/2026, porque ainda '
+  f'incluía o reparo, e por endereço seriam {milhar(ENDERECOS_COMPLETOS)} consultas contra '
+  f'{milhar(LOGRADOUROS)} por rua — cerca de {HORAS_ECONOMIA} horas a menos, no ritmo de uma '
+  f'consulta por segundo. Dos {milhar(len(_REUSO))} estabelecimentos que a camada tem hoje, '
+  f'{milhar(REUSO_ACHADO)} ({pct(REUSO_ACHADO, len(_REUSO))}%) estão localizados nesse nível. '
+  'O popup avisa quando o '
   'ponto está no logradouro sem o número, e quando sobrou no centro do município; o ponto achado '
   'no endereço completo não traz aviso nenhum, que é o que significa estar na porta.')
 
@@ -516,11 +614,17 @@ P('<b>O que isso afetava e o que não afetava.</b> Nunca afetou nada contado por
   'maturidade vêm do município declarado no CNPJ, não da coordenada. Afetava o desenho dos '
   'pontos em escala de rua — e é isso que esta coleta corrigiu.')
 
-P('Um efeito colateral: com os pontos na rua certa, concentrações que o mapa escondia ficaram '
-  'visíveis. Limeira tem 0,65% da população do estado e <b>20% de todo o reparo de jóias</b> '
-  '(316 de 1.582 estabelecimentos); Franca tem 0,79% da população e <b>18,5% do reparo de '
-  'calçados</b>. A capacidade de reparo mora onde está a indústria que fabrica — o que é '
-  'exatamente a leitura que um mapa de economia circular precisa permitir.')
+# Este parágrafo citava Limeira (jóias) e Franca (calçados) como as concentrações
+# que a coleta revelou. Os dois exemplos eram CNAEs da divisão 95 e saíram da
+# camada em 29/11/2026, então o achado saiu com eles. Reapurado sobre o que ficou.
+P(f'Um efeito colateral: com os pontos na rua certa, dá para ler a distribuição do reuso, e ela '
+  f'é menos surpreendente do que a do reparo que a camada tinha até 29/11/2026 — aquela '
+  f'concentrava jóias em Limeira e calçados em Franca, onde está a indústria que fabrica. '
+  f'O comércio de usados acompanha a população: a capital tem '
+  f'{pct(CAPITAL_REUSO, len(_REUSO_MAPA))}% dos pontos de reuso do estado e '
+  f'{pct(CAPITAL_POP, _POP_TOTAL)}% da população. O que esta coleta destravou é a leitura em '
+  f'escala de rua: é nela que um corredor de ferro-velho ou de brechó aparece dentro da cidade, '
+  f'e era ela que o ponto no centro do município tornava impossível.')
 
 P('O que faremos agora', h2)
 topico('<b>Escrever a análise de políticas públicas</b> como documento à parte, fechando o item 1.')
